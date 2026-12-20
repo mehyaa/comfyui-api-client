@@ -2,8 +2,18 @@ import fs from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { argv } from "node:process";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import sharp from "sharp";
 import WebSocket from "ws";
+import { applySeamlessTiling, normalizeTilingMode } from "./lib/seamless.js";
+import {
+  listAvailableWorkflows,
+  listSeamlessSupportedWorkflows,
+} from "./lib/workflows.js";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const WORKFLOWS_DIR = path.join(__dirname, "workflows");
 
 const COMFY_URL = "http://127.0.0.1:8188";
 const OUTPUT_DIR = "output";
@@ -30,6 +40,7 @@ const SUPPORTED_OPTIONS = Object.freeze([
   "output",
   "resolution",
   "steps",
+  "tiling",
   "width",
   "workflow",
 ]);
@@ -374,6 +385,15 @@ function parseCliArgs(args) {
   return options;
 }
 
+function resolveWorkflowFilePath(workflowName) {
+  const normalized = workflowName.replace(/\.js$/, "");
+  const resolved = path.resolve(WORKFLOWS_DIR, `${normalized}.js`);
+  if (!resolved.startsWith(`${WORKFLOWS_DIR}${path.sep}`)) {
+    return null;
+  }
+  return resolved;
+}
+
 async function main() {
   const options = parseCliArgs(argv.slice(2));
 
@@ -394,9 +414,29 @@ async function main() {
     }
 
     console.error(
-      "\nUsage: node index.js --workflow <workflow-name> --input <input-json-file> [--api <url>] [--api-key <key>] [--width <number>] [--height <number>] [--steps <number>] [--cfg <number>] [--resolution <number>] [--expand <number>] [--image-quality <number>] [--output <output-directory>]",
+      "\nUsage: node index.js --workflow <category/name> --input <input-json-file> [--api <url>] [--api-key <key>] [--width <number>] [--height <number>] [--steps <number>] [--cfg <number>] [--tiling [both|x|y|none]] [--resolution <number>] [--expand <number>] [--image-quality <number>] [--output <output-directory>]",
     );
 
+    process.exitCode = 1;
+    return;
+  }
+
+  const workflowFilePath = resolveWorkflowFilePath(selectedWorkflow);
+  if (!workflowFilePath || !existsSync(workflowFilePath)) {
+    const available = await listAvailableWorkflows(WORKFLOWS_DIR);
+    console.error(
+      `Error: Workflow "${selectedWorkflow}" does not exist in "workflows/".\nAvailable workflows:\n  - ${available.join("\n  - ")}`,
+    );
+    process.exitCode = 1;
+    return;
+  }
+
+  let globalTiling;
+  try {
+    globalTiling = normalizeTilingMode(options.tiling, "none");
+  } catch (error) {
+    console.error(`Error: ${error.message}`);
+    process.exitCode = 1;
     return;
   }
 
@@ -404,21 +444,49 @@ async function main() {
     ? inputFileArg
     : path.join(process.cwd(), inputFileArg);
 
-  if (
-    !existsSync(path.join(process.cwd(), "workflows", `${selectedWorkflow}.js`))
-  ) {
-    console.error(
-      `Workflow file "${selectedWorkflow}" does not exist in the "workflows" directory.`,
-    );
-    return;
-  }
-
-  const module = await import(`./workflows/${selectedWorkflow}.js`);
+  const module = await import(pathToFileURL(workflowFilePath).href);
 
   const getWorkflowDataFn = module.default;
   const workflowConfig = module.workflowConfig ?? {};
-  const isImageWorkflow = workflowConfig.inputType === "image";
+  const inputType = workflowConfig.inputType ?? "text";
+  const isImageUtility = inputType === "image";
+  const isImageEdit = inputType === "image-edit";
+  const requiresImage = isImageUtility || isImageEdit;
   const defaultExtension = workflowConfig.defaultExtension ?? ".jpg";
+
+  // Read JSON input early so we can validate --tiling before touching ComfyUI
+  console.log("Reading files...");
+  const inputRaw = await fs.readFile(inputFilePath, "utf8");
+  const input = JSON.parse(inputRaw);
+
+  if (!Array.isArray(input)) {
+    console.error("Error: Input JSON file must contain an array of records.");
+    process.exitCode = 1;
+    return;
+  }
+
+  const recordTilings = [];
+  for (let i = 0; i < input.length; i++) {
+    try {
+      recordTilings.push(normalizeTilingMode(input[i]?.tiling, globalTiling));
+    } catch (error) {
+      console.error(`Error in record ${i + 1}: ${error.message}`);
+      process.exitCode = 1;
+      return;
+    }
+  }
+
+  const tilingRequested =
+    globalTiling !== "none" || recordTilings.some((mode) => mode !== "none");
+
+  if (tilingRequested && !workflowConfig.supportsSeamlessTiling) {
+    const supported = await listSeamlessSupportedWorkflows(WORKFLOWS_DIR);
+    console.error(
+      `Error: Workflow "${selectedWorkflow}" does not support native seamless tiling.\nWorkflows supporting --tiling:\n  - ${supported.join("\n  - ")}`,
+    );
+    process.exitCode = 1;
+    return;
+  }
 
   let outputDir = options.output ?? OUTPUT_DIR;
 
@@ -436,8 +504,14 @@ async function main() {
 
   const globalWidth = parseIntOrDefault(options.width, DEFAULT_WIDTH);
   const globalHeight = parseIntOrDefault(options.height, DEFAULT_HEIGHT);
-  const globalSteps = parseIntOrDefault(options.steps, DEFAULT_STEPS);
-  const globalCfg = parseFloatOrDefault(options.cfg, DEFAULT_CFG);
+  const globalSteps = parseIntOrDefault(
+    options.steps,
+    workflowConfig.defaultSteps ?? DEFAULT_STEPS,
+  );
+  const globalCfg = parseFloatOrDefault(
+    options.cfg,
+    workflowConfig.defaultCfg ?? DEFAULT_CFG,
+  );
   const globalResolution = parseIntOrDefault(
     options.resolution,
     workflowConfig.defaultResolution,
@@ -453,14 +527,7 @@ async function main() {
 
   const seed = Math.floor(Math.random() * 1000000000000000);
 
-  // Read JSON files
-  console.log("Reading files...");
-
-  const inputRaw = await fs.readFile(inputFilePath, "utf8");
-
-  const input = JSON.parse(inputRaw);
-
-  if (isImageWorkflow) {
+  if (isImageUtility) {
     console.log(`Processing ${input.length} records.\n`);
   } else {
     console.log(`Processing ${input.length} records. Seed: ${seed}\n`);
@@ -475,9 +542,10 @@ async function main() {
     // Process each item sequentially to avoid overloading the GPU
     for (let index = 0; index < input.length; index++) {
       const item = input[index];
+      const effectiveTiling = recordTilings[index];
 
       let sourceImagePath = null;
-      if (isImageWorkflow) {
+      if (requiresImage) {
         if (!item.image) {
           console.error(
             `[${index + 1}/${input.length}] ERROR: Record is missing required "image" field.\n`,
@@ -492,6 +560,13 @@ async function main() {
           );
           continue;
         }
+      }
+
+      if (isImageEdit && !item.prompt) {
+        console.error(
+          `[${index + 1}/${input.length}] ERROR: Image-edit record is missing required "prompt" field.\n`,
+        );
+        continue;
       }
 
       let filename = item.filename;
@@ -542,12 +617,16 @@ async function main() {
       );
       const effectiveExpand = parseIntOrDefault(item.expand, globalExpand);
 
-      if (isImageWorkflow) {
+      if (isImageUtility) {
         console.log(
           `  ├ Params: resolution=${effectiveResolution}, expand=${effectiveExpand}`,
         );
       } else {
-        console.log(`  ├ Params: cfg=${effectiveCfg}, steps=${effectiveSteps}`);
+        const tilingSuffix =
+          effectiveTiling !== "none" ? `, tiling=${effectiveTiling}` : "";
+        console.log(
+          `  ├ Params: cfg=${effectiveCfg}, steps=${effectiveSteps}${tilingSuffix}`,
+        );
       }
 
       let generatedImage = null;
@@ -559,7 +638,7 @@ async function main() {
         }
 
         let uploadedImageRef;
-        if (isImageWorkflow) {
+        if (requiresImage) {
           uploadedImageRef = await uploadInputImage(
             api,
             sourceImagePath,
@@ -580,7 +659,12 @@ async function main() {
           image: uploadedImageRef,
           resolution: effectiveResolution,
           expand: effectiveExpand,
+          tiling: effectiveTiling,
         });
+
+        if (effectiveTiling !== "none") {
+          applySeamlessTiling(promptData, effectiveTiling);
+        }
 
         const response = await fetch(`${api}/prompt`, {
           method: "POST",
@@ -592,8 +676,9 @@ async function main() {
         });
 
         if (!response.ok) {
+          const errorBody = await response.text().catch(() => "");
           console.error(
-            `  ├ ERROR: Failed to enqueue ${filename}, HTTP ${response.status}`,
+            `  ├ ERROR: Failed to enqueue ${filename}, HTTP ${response.status}${errorBody ? ` - ${errorBody}` : ""}`,
           );
           console.timeEnd(timerLabel);
           console.log("");
@@ -604,7 +689,7 @@ async function main() {
 
         console.log(`  ├ Job enqueued. ID: ${prompt_id}`);
 
-        if (!isImageWorkflow) {
+        if (!isImageUtility) {
           hasInlineProgress = true;
           process.stdout.write(`\r  ├ Progress: 0% (0/${effectiveSteps})`);
         }

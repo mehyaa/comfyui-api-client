@@ -1,0 +1,198 @@
+{
+  "1": {
+    "inputs": {
+      "unet_name": "moss_image_sft_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader"
+  },
+  "2": {
+    "inputs": {
+      "clip_name": "qwen3.5_9b_w4a8_gptq.safetensors",
+      "type": "moss_image",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader"
+  },
+  "3": {
+    "inputs": {
+      "vae_name": "flux2-vae_small.safetensors"
+    },
+    "class_type": "VAELoader"
+  },
+  "10": {
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "lora_name": "moss_image_edit.safetensors",
+      "strength_model": 1.0
+    },
+    "class_type": "LoraLoaderModelOnly"
+  },
+  "14": {
+    "inputs": {
+      "model": [
+        "10",
+        0
+      ],
+      "tsr_k": 0.95,
+      "tsr_sigma": 1.0
+    },
+    "class_type": "TemporalScoreRescaling"
+  },
+  "11": {
+    "inputs": {
+      "model": [
+        "14",
+        0
+      ],
+      "shift": 5.0
+    },
+    "class_type": "ModelSamplingAuraFlow"
+  },
+  "12": {
+    "inputs": {
+      "model": [
+        "11",
+        0
+      ],
+      "double_layers": "",
+      "single_layers": "24",
+      "start_percent": 0.0,
+      "end_percent": 1.0
+    },
+    "class_type": "SkipLayerGuidanceDiTSimple"
+  },
+  "20": {
+    "inputs": {
+      "image": ""
+    },
+    "class_type": "LoadImage"
+  },
+  "6": {
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "prompt": "",
+      "vae": [
+        "3",
+        0
+      ],
+      "edit_format": "Moss-Image-Edit",
+      "image_strength": 1.0,
+      "images.image_0": [
+        "20",
+        0
+      ]
+    },
+    "class_type": "TextEncodeMOSSImageEdit"
+  },
+  "7": {
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "prompt": "",
+      "vae": [
+        "3",
+        0
+      ],
+      "edit_format": "Moss-Image-Edit",
+      "image_strength": 1.0,
+      "images.image_0": [
+        "20",
+        0
+      ]
+    },
+    "class_type": "TextEncodeMOSSImageEdit"
+  },
+  "13": {
+    "inputs": {
+      "width": 1024,
+      "height": 1024,
+      "batch_size": 1
+    },
+    "class_type": "EmptyLatentImage"
+  },
+  "27": {
+    "inputs": {
+      "solver_type": "ER-SDE",
+      "max_stage": 3,
+      "eta": 1.0,
+      "s_noise": 1.05
+    },
+    "class_type": "SamplerER_SDE"
+  },
+  "28": {
+    "inputs": {
+      "model": [
+        "12",
+        0
+      ],
+      "scheduler": "simple",
+      "steps": 28,
+      "denoise": 1.0
+    },
+    "class_type": "BasicScheduler"
+  },
+  "30": {
+    "inputs": {
+      "model": [
+        "12",
+        0
+      ],
+      "add_noise": true,
+      "noise_seed": 0,
+      "cfg": 4.0,
+      "positive": [
+        "6",
+        0
+      ],
+      "negative": [
+        "7",
+        0
+      ],
+      "sampler": [
+        "27",
+        0
+      ],
+      "sigmas": [
+        "28",
+        0
+      ],
+      "latent_image": [
+        "13",
+        0
+      ]
+    },
+    "class_type": "SamplerCustom"
+  },
+  "8": {
+    "inputs": {
+      "samples": [
+        "30",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ]
+    },
+    "class_type": "VAEDecode"
+  },
+  "9": {
+    "inputs": {
+      "filename_prefix": "output",
+      "images": [
+        "8",
+        0
+      ]
+    },
+    "class_type": "SaveImage"
+  }
+}
