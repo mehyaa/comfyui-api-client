@@ -7,6 +7,7 @@ import WebSocket from "ws";
 
 const COMFY_URL = "http://127.0.0.1:8188";
 const OUTPUT_DIR = "output";
+const UPLOAD_SUBFOLDER = "comfyui-api-client";
 
 const DEFAULT_STEPS = 30;
 const DEFAULT_CFG = 4.0;
@@ -22,10 +23,12 @@ const SUPPORTED_OPTIONS = Object.freeze([
   "api",
   "api-key",
   "cfg",
+  "expand",
   "height",
   "image-quality",
   "input",
   "output",
+  "resolution",
   "steps",
   "width",
   "workflow",
@@ -71,6 +74,47 @@ function toWebSocketUrl(httpUrl) {
 
 function buildAuthHeaders(apiKey) {
   return apiKey ? { Authorization: `Bearer ${apiKey}` } : {};
+}
+
+function resolveInputImagePath(imageArg, inputFilePath) {
+  if (path.isAbsolute(imageArg)) {
+    return imageArg;
+  }
+
+  const relativeToInputDir = path.resolve(path.dirname(inputFilePath), imageArg);
+  if (existsSync(relativeToInputDir)) {
+    return relativeToInputDir;
+  }
+
+  return path.resolve(process.cwd(), imageArg);
+}
+
+async function uploadInputImage(api, imagePath, apiKey) {
+  const fileBuffer = await fs.readFile(imagePath);
+  const fileName = path.basename(imagePath);
+  const formData = new FormData();
+
+  formData.append("image", new Blob([fileBuffer]), fileName);
+  formData.append("type", "input");
+  formData.append("subfolder", UPLOAD_SUBFOLDER);
+  formData.append("overwrite", "true");
+
+  const response = await fetch(`${api}/upload/image`, {
+    method: "POST",
+    headers: buildAuthHeaders(apiKey),
+    body: formData,
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      `Failed to upload image "${imagePath}", HTTP ${response.status}`,
+    );
+  }
+
+  const payload = await response.json();
+  return payload.subfolder
+    ? `${payload.subfolder}/${payload.name}`
+    : payload.name;
 }
 
 function createComfyWebSocket(api, clientId, apiKey) {
@@ -264,7 +308,7 @@ function waitForPromptCompletionOverWebSocket(
   });
 }
 
-async function getGeneratedFilenameFromHistory(api, promptId, apiKey) {
+async function getGeneratedImageFromHistory(api, promptId, apiKey) {
   const historyResponse = await fetch(`${api}/history/${promptId}`, {
     headers: buildAuthHeaders(apiKey),
   });
@@ -282,11 +326,9 @@ async function getGeneratedFilenameFromHistory(api, promptId, apiKey) {
     return null;
   }
 
-  const files = Object.values(outputs)
-    .flatMap((output) => output.images ?? [])
-    .map((image) => image.filename);
+  const images = Object.values(outputs).flatMap((output) => output.images ?? []);
 
-  return files.length > 0 ? files[0] : null;
+  return images.length > 0 ? images[0] : null;
 }
 
 function parseCliArgs(args) {
@@ -352,7 +394,7 @@ async function main() {
     }
 
     console.error(
-      "\nUsage: node index.js --workflow <workflow-name> --input <input-json-file> [--api <url>] [--api-key <key>] [--width <number>] [--height <number>] [--steps <number>] [--cfg <number>] [--image-quality <number>] [--output <output-directory>]",
+      "\nUsage: node index.js --workflow <workflow-name> --input <input-json-file> [--api <url>] [--api-key <key>] [--width <number>] [--height <number>] [--steps <number>] [--cfg <number>] [--resolution <number>] [--expand <number>] [--image-quality <number>] [--output <output-directory>]",
     );
 
     return;
@@ -374,6 +416,9 @@ async function main() {
   const module = await import(`./workflows/${selectedWorkflow}.js`);
 
   const getWorkflowDataFn = module.default;
+  const workflowConfig = module.workflowConfig ?? {};
+  const isImageWorkflow = workflowConfig.inputType === "image";
+  const defaultExtension = workflowConfig.defaultExtension ?? ".jpg";
 
   let outputDir = options.output ?? OUTPUT_DIR;
 
@@ -393,6 +438,14 @@ async function main() {
   const globalHeight = parseIntOrDefault(options.height, DEFAULT_HEIGHT);
   const globalSteps = parseIntOrDefault(options.steps, DEFAULT_STEPS);
   const globalCfg = parseFloatOrDefault(options.cfg, DEFAULT_CFG);
+  const globalResolution = parseIntOrDefault(
+    options.resolution,
+    workflowConfig.defaultResolution,
+  );
+  const globalExpand = parseIntOrDefault(
+    options.expand,
+    workflowConfig.defaultExpand ?? 0,
+  );
   const imageQuality = parseIntOrDefault(
     options.imageQuality,
     DEFAULT_IMAGE_QUALITY,
@@ -407,7 +460,11 @@ async function main() {
 
   const input = JSON.parse(inputRaw);
 
-  console.log(`Processing ${input.length} records. Seed: ${seed}\n`);
+  if (isImageWorkflow) {
+    console.log(`Processing ${input.length} records.\n`);
+  } else {
+    console.log(`Processing ${input.length} records. Seed: ${seed}\n`);
+  }
 
   const wsClientId = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
   const ws = createComfyWebSocket(api, wsClientId, apiKey);
@@ -419,19 +476,43 @@ async function main() {
     for (let index = 0; index < input.length; index++) {
       const item = input[index];
 
+      let sourceImagePath = null;
+      if (isImageWorkflow) {
+        if (!item.image) {
+          console.error(
+            `[${index + 1}/${input.length}] ERROR: Record is missing required "image" field.\n`,
+          );
+          continue;
+        }
+
+        sourceImagePath = resolveInputImagePath(item.image, inputFilePath);
+        if (!existsSync(sourceImagePath)) {
+          console.error(
+            `[${index + 1}/${input.length}] ERROR: Input image not found: ${sourceImagePath}\n`,
+          );
+          continue;
+        }
+      }
+
       let filename = item.filename;
       let slug;
 
       if (!filename) {
-        slug = slugify(item.name);
+        if (item.name) {
+          slug = slugify(item.name);
+        } else if (sourceImagePath) {
+          slug = path.basename(sourceImagePath, path.extname(sourceImagePath));
+        }
 
-        filename = `${slug}.jpg`;
+        filename = `${slug}${defaultExtension}`;
       }
 
-      const fileType = path.extname(filename).toLowerCase();
+      const fileType = (
+        path.extname(filename) || defaultExtension
+      ).toLowerCase();
 
       if (!slug) {
-        slug = path.basename(filename, fileType);
+        slug = path.basename(filename, path.extname(filename));
       }
 
       const outputImagePath = path.join(outputDir, filename);
@@ -455,26 +536,51 @@ async function main() {
       const effectiveHeight = parseIntOrDefault(item.height, globalHeight);
       const effectiveSteps = parseIntOrDefault(item.steps, globalSteps);
       const effectiveCfg = parseFloatOrDefault(item.cfg, globalCfg);
+      const effectiveResolution = parseIntOrDefault(
+        item.resolution,
+        globalResolution,
+      );
+      const effectiveExpand = parseIntOrDefault(item.expand, globalExpand);
 
-      console.log(`  ├ Params: cfg=${effectiveCfg}, steps=${effectiveSteps}`);
+      if (isImageWorkflow) {
+        console.log(
+          `  ├ Params: resolution=${effectiveResolution}, expand=${effectiveExpand}`,
+        );
+      } else {
+        console.log(`  ├ Params: cfg=${effectiveCfg}, steps=${effectiveSteps}`);
+      }
 
-      let promptData = await getWorkflowDataFn({
-        prompt: item.prompt,
-        negativePrompt: item.negative_prompt,
-        slug,
-        cfg: effectiveCfg,
-        steps: effectiveSteps,
-        seed,
-        width: effectiveWidth,
-        height: effectiveHeight
-      });
-
-      let generatedFilename = null;
+      let generatedImage = null;
+      let hasInlineProgress = false;
 
       try {
         if (ws.readyState !== WebSocket.OPEN) {
           throw new Error("Shared websocket connection is not open.");
         }
+
+        let uploadedImageRef;
+        if (isImageWorkflow) {
+          uploadedImageRef = await uploadInputImage(
+            api,
+            sourceImagePath,
+            apiKey,
+          );
+          console.log(`  ├ Uploaded input: ${uploadedImageRef}`);
+        }
+
+        const promptData = await getWorkflowDataFn({
+          prompt: item.prompt,
+          negativePrompt: item.negative_prompt,
+          slug,
+          cfg: effectiveCfg,
+          steps: effectiveSteps,
+          seed,
+          width: effectiveWidth,
+          height: effectiveHeight,
+          image: uploadedImageRef,
+          resolution: effectiveResolution,
+          expand: effectiveExpand,
+        });
 
         const response = await fetch(`${api}/prompt`, {
           method: "POST",
@@ -498,9 +604,10 @@ async function main() {
 
         console.log(`  ├ Job enqueued. ID: ${prompt_id}`);
 
-        let hasInlineProgress = true;
-
-        process.stdout.write(`\r  ├ Progress: 0% (0/${effectiveSteps})`);
+        if (!isImageWorkflow) {
+          hasInlineProgress = true;
+          process.stdout.write(`\r  ├ Progress: 0% (0/${effectiveSteps})`);
+        }
 
         // 2. STEP: Wait for the job to complete (WebSocket)
         await waitForPromptCompletionOverWebSocket(
@@ -523,7 +630,7 @@ async function main() {
           process.stdout.write("\n");
         }
 
-        generatedFilename = await getGeneratedFilenameFromHistory(
+        generatedImage = await getGeneratedImageFromHistory(
           api,
           prompt_id,
           apiKey,
@@ -538,7 +645,7 @@ async function main() {
         continue;
       }
 
-      if (!generatedFilename) {
+      if (!generatedImage?.filename) {
         console.warn(
           `  ├ WARNING: Image was generated but filename could not be retrieved.`,
         );
@@ -548,10 +655,17 @@ async function main() {
       }
 
       // 3. STEP: Download the generated image (PNG)
-      const imageResponse = await fetch(
-        `${api}/view?filename=${generatedFilename}&type=output`,
-        { headers: buildAuthHeaders(apiKey) },
-      );
+      const viewParams = new URLSearchParams({
+        filename: generatedImage.filename,
+        type: generatedImage.type ?? "output",
+      });
+      if (generatedImage.subfolder) {
+        viewParams.set("subfolder", generatedImage.subfolder);
+      }
+
+      const imageResponse = await fetch(`${api}/view?${viewParams.toString()}`, {
+        headers: buildAuthHeaders(apiKey),
+      });
 
       const arrayBuffer = await imageResponse.arrayBuffer();
       const buffer = Buffer.from(arrayBuffer);

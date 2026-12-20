@@ -1,0 +1,71 @@
+{
+  "1": {
+    "inputs": {
+      "image": ""
+    },
+    "class_type": "LoadImage"
+  },
+  "2": {
+    "inputs": {
+      "bg_removal_name": "birefnet_v2_hrsod_bf16.safetensors"
+    },
+    "class_type": "LoadBackgroundRemovalModel"
+  },
+  "3": {
+    "inputs": {
+      "bg_removal_model": [
+        "2",
+        0
+      ],
+      "image": [
+        "1",
+        0
+      ],
+      "resolution": 2048
+    },
+    "class_type": "RemoveBackground"
+  },
+  "4": {
+    "inputs": {
+      "mask": [
+        "3",
+        0
+      ],
+      "expand": 0,
+      "tapered_corners": true
+    },
+    "class_type": "GrowMask"
+  },
+  "5": {
+    "inputs": {
+      "mask": [
+        "4",
+        0
+      ]
+    },
+    "class_type": "InvertMask"
+  },
+  "6": {
+    "inputs": {
+      "image": [
+        "1",
+        0
+      ],
+      "alpha": [
+        "5",
+        0
+      ]
+    },
+    "class_type": "JoinImageWithAlpha"
+  },
+  "7": {
+    "inputs": {
+      "filename_prefix": "output",
+      "images": [
+        "6",
+        0
+      ]
+    },
+    "class_type": "SaveImage"
+  }
+}

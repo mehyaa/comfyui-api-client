@@ -48,9 +48,31 @@ Pass a JSON file containing an array of image records. `prompt` is required by t
 ]
 ```
 
-When `filename` is omitted, the client creates a JPG filename from `name`. Use a `.png`, `.jpg`, `.jpeg`, `.webp`, or `.gif` filename to select the output format. JPG and WebP output use `--image-quality`; PNG output is saved directly from ComfyUI.
+When `filename` is omitted, text-to-image workflows create a `.jpg` filename from `name`. Use a `.png`, `.jpg`, `.jpeg`, `.webp`, or `.gif` filename to select the output format. JPG and WebP output use `--image-quality`; PNG output is saved directly from ComfyUI.
+
+### Background Removal (`birefnet*`) Input Format
+
+For image-input workflows such as `birefnet*`, each record requires `image` (path to a local image file, resolved relative to the input JSON file's directory with a fallback to the current working directory). `filename`, `name`, `resolution`, and `expand` are optional:
+
+```json
+[
+  {
+    "image": "photos/portrait.jpg"
+  },
+  {
+    "image": "photos/product.png",
+    "filename": "product-cutout.webp",
+    "resolution": 2048,
+    "expand": -1
+  }
+]
+```
+
+Each image is uploaded to ComfyUI (`input/comfyui-api-client/`, overwrite enabled). When `filename` and `name` are omitted, the output filename defaults to `<input-basename>.png` to preserve RGBA transparency.
 
 ## Available Workflows
+
+### Text-to-Image
 
 - `anima_base_v1` (Anima-Base 1.0 `bf16`)
 - `anima_turbo_v1` (Anima-Base 1.0 + Turbo LoRA v0.2)
@@ -89,6 +111,15 @@ When `filename` is omitted, the client creates a JPG filename from `name`. Use a
 - `z_image` (Z-Image Base `int8_convrot`)
 - `z_image_turbo` (Z-Image-Turbo `int8_convrot`)
 
+### Background Removal (Native ComfyUI BiRefNet)
+
+- `birefnet` (BiRefNet v1 General, 1024px — MIT)
+- `birefnet_hr` (BiRefNet v1 HR, 2048px — MIT)
+- `birefnet_hr_matting` (BiRefNet v1 HR-Matting, 2048px — MIT)
+- `birefnet_v2` (BiRefNet v2 DIS5K `bf16`, 1024px — `dinov3-license`)
+- `birefnet_v2_lite` (BiRefNet v2 Lite DIS5K `bf16`, 1024px — `dinov3-license`)
+- `birefnet_v2_hrsod` (BiRefNet v2 HRSOD `bf16`, 2048px — `dinov3-license`)
+
 Each workflow has a matching `.json` template in `workflows/`. Ensure its model and custom-node dependencies are installed in your ComfyUI instance before running it.
 
 ## Options
@@ -104,6 +135,8 @@ Each workflow has a matching `.json` template in `workflows/`. Ensure its model 
 | `--height <number>` | `1024` | Generated image height. |
 | `--steps <number>` | `30` | Default sampling steps; individual records can override it. |
 | `--cfg <number>` | `4.0` | Default CFG scale; individual records can override it. |
+| `--resolution <number>` | Workflow default (`1024` / `2048`) | Background-removal inference resolution (multiple of 32 in `256..4096`); individual records can override it. |
+| `--expand <number>` | `0` | Mask grow (`+`) / shrink (`-`) in pixels for background-removal workflows; individual records can override it. |
 | `--image-quality <number>` | `95` | JPG and WebP quality. |
 
 ## Remote ComfyUI Example
