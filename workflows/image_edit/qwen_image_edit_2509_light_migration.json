@@ -1,0 +1,352 @@
+{
+  "471:110": {
+    "inputs": {
+      "strength": 1,
+      "model": [
+        "471:115",
+        0
+      ]
+    },
+    "class_type": "CFGNorm",
+    "_meta": {
+      "title": "CFGNorm"
+    }
+  },
+  "471:111": {
+    "inputs": {
+      "vae_name": "qwen_image_vae.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "VAELoader"
+    }
+  },
+  "471:112": {
+    "inputs": {
+      "clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+      "type": "qwen_image",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "CLIPLoader"
+    }
+  },
+  "471:113": {
+    "inputs": {
+      "unet_name": "qwen_image_edit_2509_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "UNETLoader"
+    }
+  },
+  "471:114": {
+    "inputs": {
+      "prompt": "",
+      "clip": [
+        "471:112",
+        0
+      ],
+      "vae": [
+        "471:111",
+        0
+      ],
+      "image1": [
+        "471:120",
+        0
+      ],
+      "image3": [
+        "6",
+        0
+      ]
+    },
+    "class_type": "TextEncodeQwenImageEditPlus",
+    "_meta": {
+      "title": "TextEncodeQwenImageEditPlus"
+    }
+  },
+  "471:115": {
+    "inputs": {
+      "shift": 3.1,
+      "model": [
+        "471:440",
+        0
+      ]
+    },
+    "class_type": "ModelSamplingAuraFlow",
+    "_meta": {
+      "title": "ModelSamplingAuraFlow"
+    }
+  },
+  "471:116": {
+    "inputs": {
+      "prompt": "\u53c2\u8003\u8272\u8c03\uff0c\u79fb\u9664\u56fe1\u539f\u6709\u7684\u5149\u7167\u5e76\u53c2\u8003\u56fe2\u7684\u5149\u7167\u548c\u8272\u8c03\u5bf9\u56fe1\u91cd\u65b0\u7167\u660e, maintain canny edge of interior glass orb.",
+      "clip": [
+        "471:112",
+        0
+      ],
+      "vae": [
+        "471:111",
+        0
+      ],
+      "image1": [
+        "471:120",
+        0
+      ],
+      "image3": [
+        "6",
+        0
+      ]
+    },
+    "class_type": "TextEncodeQwenImageEditPlus",
+    "_meta": {
+      "title": "TextEncodeQwenImageEditPlus"
+    }
+  },
+  "471:117": {
+    "inputs": {
+      "pixels": [
+        "471:120",
+        0
+      ],
+      "vae": [
+        "471:111",
+        0
+      ]
+    },
+    "class_type": "VAEEncode",
+    "_meta": {
+      "title": "VAEEncode"
+    }
+  },
+  "471:118": {
+    "inputs": {
+      "samples": [
+        "471:121",
+        0
+      ],
+      "vae": [
+        "471:111",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "VAEDecode"
+    }
+  },
+  "471:119": {
+    "inputs": {
+      "lora_name": "Qwen-Image-Edit-2509-Lightning-4steps-V1.0-bf16.safetensors",
+      "strength_model": 1,
+      "model": [
+        "471:472",
+        0
+      ]
+    },
+    "class_type": "LoraLoaderModelOnly",
+    "_meta": {
+      "title": "LoraLoaderModelOnly"
+    }
+  },
+  "471:120": {
+    "inputs": {
+      "image": [
+        "7",
+        0
+      ]
+    },
+    "class_type": "FluxKontextImageScale",
+    "_meta": {
+      "title": "FluxKontextImageScale"
+    }
+  },
+  "471:121": {
+    "inputs": {
+      "seed": 919727647002936,
+      "steps": [
+        "471:441",
+        0
+      ],
+      "cfg": [
+        "471:442",
+        0
+      ],
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1,
+      "model": [
+        "471:110",
+        0
+      ],
+      "positive": [
+        "471:116",
+        0
+      ],
+      "negative": [
+        "471:114",
+        0
+      ],
+      "latent_image": [
+        "471:117",
+        0
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "KSampler"
+    }
+  },
+  "471:436": {
+    "inputs": {
+      "value": 4
+    },
+    "class_type": "PrimitiveInt",
+    "_meta": {
+      "title": "Stpes"
+    }
+  },
+  "471:437": {
+    "inputs": {
+      "value": 1
+    },
+    "class_type": "PrimitiveFloat",
+    "_meta": {
+      "title": "CFG"
+    }
+  },
+  "471:438": {
+    "inputs": {
+      "value": 20
+    },
+    "class_type": "PrimitiveInt",
+    "_meta": {
+      "title": "Steps"
+    }
+  },
+  "471:439": {
+    "inputs": {
+      "value": 4
+    },
+    "class_type": "PrimitiveFloat",
+    "_meta": {
+      "title": "CFG"
+    }
+  },
+  "471:440": {
+    "inputs": {
+      "switch": [
+        "471:443",
+        0
+      ],
+      "on_false": [
+        "471:472",
+        0
+      ],
+      "on_true": [
+        "471:119",
+        0
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "Switch (Model)"
+    }
+  },
+  "471:441": {
+    "inputs": {
+      "switch": [
+        "471:443",
+        0
+      ],
+      "on_false": [
+        "471:438",
+        0
+      ],
+      "on_true": [
+        "471:436",
+        0
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "Switch (Steps)"
+    }
+  },
+  "471:442": {
+    "inputs": {
+      "switch": [
+        "471:443",
+        0
+      ],
+      "on_false": [
+        "471:439",
+        0
+      ],
+      "on_true": [
+        "471:437",
+        0
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "Switch (CFG)"
+    }
+  },
+  "471:443": {
+    "inputs": {
+      "value": false
+    },
+    "class_type": "PrimitiveBoolean",
+    "_meta": {
+      "title": "Enable Lightning LoRA"
+    }
+  },
+  "471:472": {
+    "inputs": {
+      "lora_name": "Qwen-Image-Edit-2509-Light-Migration.safetensors",
+      "strength_model": 1,
+      "model": [
+        "471:113",
+        0
+      ]
+    },
+    "class_type": "LoraLoaderModelOnly",
+    "_meta": {
+      "title": "LoraLoaderModelOnly"
+    }
+  },
+  "5": {
+    "inputs": {
+      "filename_prefix": "ComfyUI-light_migration",
+      "images": [
+        "471:118",
+        0
+      ]
+    },
+    "class_type": "SaveImage",
+    "_meta": {
+      "title": "SaveImage"
+    }
+  },
+  "6": {
+    "inputs": {
+      "image": "woman_with_sunbeam.jpg"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "Load Lighting Image"
+    }
+  },
+  "7": {
+    "inputs": {
+      "image": "women_with_blue_orb.jpg"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "Load Subject Image"
+    }
+  }
+}

@@ -1,0 +1,103 @@
+{
+  "36:11": {
+    "inputs": {
+      "task": "segmentation",
+      "query": "human",
+      "individual_masks": false,
+      "max_length": 4096,
+      "clip": [
+        "36:1",
+        0
+      ],
+      "image": [
+        "10",
+        0
+      ]
+    },
+    "class_type": "WeVisOneDetect",
+    "_meta": {
+      "title": "WeVisOneDetect"
+    }
+  },
+  "36:1": {
+    "inputs": {
+      "clip_name": "wevisone_vl_2b_int8_convrot.safetensors",
+      "type": "stable_diffusion",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "CLIPLoader"
+    }
+  },
+  "36:37": {
+    "inputs": {
+      "mask": [
+        "36:11",
+        0
+      ]
+    },
+    "class_type": "InvertMask",
+    "_meta": {
+      "title": "InvertMask"
+    }
+  },
+  "36:38": {
+    "inputs": {
+      "image": [
+        "10",
+        0
+      ],
+      "alpha": [
+        "36:37",
+        0
+      ]
+    },
+    "class_type": "JoinImageWithAlpha",
+    "_meta": {
+      "title": "JoinImageWithAlpha"
+    }
+  },
+  "36:39": {
+    "inputs": {
+      "image": [
+        "10",
+        0
+      ],
+      "alpha": [
+        "36:11",
+        0
+      ]
+    },
+    "class_type": "JoinImageWithAlpha",
+    "_meta": {
+      "title": "JoinImageWithAlpha"
+    }
+  },
+  "10": {
+    "inputs": {
+      "image": "utility_image_segment_wevisone_vl_input.png",
+      "upload": "image"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "LoadImage"
+    }
+  },
+  "42": {
+    "inputs": {
+      "bboxes": [
+        "36:11",
+        1
+      ],
+      "image": [
+        "10",
+        0
+      ]
+    },
+    "class_type": "DrawBBoxes",
+    "_meta": {
+      "title": "DrawBBoxes"
+    }
+  }
+}

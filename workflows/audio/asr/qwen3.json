@@ -1,0 +1,62 @@
+{
+  "1": {
+    "class_type": "Qwen3TTSEngineNode",
+    "inputs": {
+      "model_variant": "1.7B",
+      "device": "auto",
+      "voice_preset": "None (Zero-shot / Custom)",
+      "language": "Auto",
+      "instruct": "",
+      "top_k": 50,
+      "top_p": 1.0,
+      "temperature": 0.9,
+      "repetition_penalty": 1.05,
+      "max_new_tokens": 2048,
+      "dtype": "auto",
+      "attn_implementation": "auto",
+      "x_vector_only_mode": false,
+      "use_torch_compile": false,
+      "use_cuda_graphs": false,
+      "compile_mode": "default",
+      "asr_use_forced_aligner": true,
+      "asr_translate_target_language": "English",
+      "asr_translate_instruction_override": "Translate the speech from {source_language} into {target_language} text. Return only the translated text.",
+      "runtime_mode": "\u26a0\ufe0f Shared Runtime"
+    }
+  },
+  "2": {
+    "class_type": "LoadAudio",
+    "inputs": {
+      "audio": "example.wav"
+    }
+  },
+  "3": {
+    "class_type": "UnifiedASRTranscribeNode",
+    "inputs": {
+      "engine": [
+        "1",
+        0
+      ],
+      "audio": [
+        "2",
+        0
+      ],
+      "language": "Auto",
+      "task": "transcribe",
+      "timestamps": "word",
+      "chunk_size": 30,
+      "overlap": 2,
+      "enable_asr_cache": false,
+      "diarization": false
+    }
+  },
+  "4": {
+    "class_type": "PreviewAny",
+    "inputs": {
+      "source": [
+        "3",
+        0
+      ]
+    }
+  }
+}

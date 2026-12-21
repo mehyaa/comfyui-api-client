@@ -1,0 +1,87 @@
+{
+  "99:78": {
+    "inputs": {
+      "text": "guitar",
+      "clip": [
+        "99:77",
+        1
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "CLIPTextEncode"
+    }
+  },
+  "99:75": {
+    "inputs": {
+      "threshold": false,
+      "refine_iterations": "sam3.1_multiplex_fp16.safetensors",
+      "individual_masks": false,
+      "model": [
+        "99:77",
+        0
+      ],
+      "image": [
+        "79",
+        0
+      ],
+      "conditioning": [
+        "99:78",
+        0
+      ],
+      "positive_coords": 0.5,
+      "negative_coords": 2
+    },
+    "class_type": "SAM3_Detect",
+    "_meta": {
+      "title": "SAM3_Detect"
+    }
+  },
+  "99:77": {
+    "inputs": {
+      "ckpt_name": "sam3.1_multiplex_fp16.safetensors"
+    },
+    "class_type": "CheckpointLoaderSimple",
+    "_meta": {
+      "title": "CheckpointLoaderSimple"
+    }
+  },
+  "79": {
+    "inputs": {
+      "image": "neon_guitarist.png",
+      "upload": "image"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "LoadImage"
+    }
+  },
+  "114": {
+    "inputs": {
+      "mask": [
+        "99:75",
+        0
+      ]
+    },
+    "class_type": "InvertMask",
+    "_meta": {
+      "title": "InvertMask"
+    }
+  },
+  "111": {
+    "inputs": {
+      "image": [
+        "79",
+        0
+      ],
+      "alpha": [
+        "114",
+        0
+      ]
+    },
+    "class_type": "JoinImageWithAlpha",
+    "_meta": {
+      "title": "JoinImageWithAlpha"
+    }
+  }
+}

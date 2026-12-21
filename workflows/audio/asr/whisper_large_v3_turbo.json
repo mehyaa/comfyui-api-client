@@ -1,0 +1,89 @@
+{
+  "1": {
+    "class_type": "LoadFasterWhisperModel",
+    "inputs": {
+      "model": "faster-whisper-large-v3-turbo",
+      "device": "cpu"
+    }
+  },
+  "2": {
+    "class_type": "InputFilePath",
+    "inputs": {
+      "filepath": "/path/to/audio.wav"
+    }
+  },
+  "3": {
+    "class_type": "FasterWhisperTranscription",
+    "inputs": {
+      "audio": [
+        "2",
+        0
+      ],
+      "model": [
+        "1",
+        0
+      ],
+      "language": "auto",
+      "task": "transcribe",
+      "beam_size": 5,
+      "log_prob_threshold": -1.0,
+      "no_speech_threshold": 0.6,
+      "best_of": 5,
+      "patience": 1,
+      "temperature": 0.0,
+      "compression_ratio_threshold": 2.4,
+      "length_penalty": 1.0,
+      "repetition_penalty": 1.0,
+      "no_repeat_ngram_size": 0,
+      "prefix": "",
+      "suppress_blank": true,
+      "suppress_tokens": "[-1]",
+      "max_initial_timestamp": 1.0,
+      "word_timestamps": false,
+      "prepend_punctuations": "\"'\u201c\u00bf([{-",
+      "append_punctuations": "\"'.\u3002,\uff0c!\uff01?\uff1f:\uff1a\u201d)]}\u3001",
+      "max_new_tokens": -999,
+      "chunk_length": -999,
+      "hallucination_silence_threshold": -999.0,
+      "hotwords": "",
+      "language_detection_threshold": -999.0,
+      "language_detection_segments": 1,
+      "prompt_reset_on_temperature": 0.5,
+      "condition_on_previous_text": true,
+      "initial_prompt": "",
+      "without_timestamps": false,
+      "vad_filter": false,
+      "vad_parameters": "",
+      "clip_timestamps": "0"
+    }
+  },
+  "4": {
+    "class_type": "FasterWhisperToSubtitle",
+    "inputs": {
+      "transcriptions": [
+        "3",
+        0
+      ],
+      "subtitle_format": ".srt"
+    }
+  },
+  "5": {
+    "class_type": "PreviewAny",
+    "inputs": {
+      "source": [
+        "4",
+        0
+      ]
+    }
+  },
+  "6": {
+    "class_type": "SaveSubtitle",
+    "inputs": {
+      "subtitle": [
+        "4",
+        0
+      ],
+      "prefix": "whisper_transcript"
+    }
+  }
+}

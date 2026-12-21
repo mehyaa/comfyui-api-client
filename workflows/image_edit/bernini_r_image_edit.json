@@ -1,0 +1,560 @@
+{
+  "76:57:2": {
+    "inputs": {
+      "string": "You are a helpful assistant.\nYou are a helpful assistant specialized in text-to-image generation.\nYou are a helpful assistant specialized in text-to-video generation.\nYou are a helpful assistant specialized in image editing.\nYou are a helpful assistant specialized in subject-to-image generation.",
+      "regex_pattern": [
+        "76:57:8",
+        0
+      ],
+      "mode": "First Group",
+      "case_insensitive": false,
+      "multiline": false,
+      "dotall": false,
+      "group_index": 1
+    },
+    "class_type": "RegexExtract",
+    "_meta": {
+      "title": "RegexExtract"
+    }
+  },
+  "76:57:56": {
+    "inputs": {
+      "value": [
+        "76:54",
+        1
+      ]
+    },
+    "class_type": "PrimitiveInt",
+    "_meta": {
+      "title": "Int (line index)"
+    }
+  },
+  "76:57:8": {
+    "inputs": {
+      "string": "^(?:[^\\n]*\\n){index}([^\\n]*)(?:\\n|$)",
+      "find": "index",
+      "replace": [
+        "76:57:56",
+        0
+      ]
+    },
+    "class_type": "StringReplace",
+    "_meta": {
+      "title": "StringReplace"
+    }
+  },
+  "76:9": {
+    "inputs": {
+      "clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+      "type": "wan",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "CLIPLoader"
+    }
+  },
+  "76:7": {
+    "inputs": {
+      "vae_name": "wan_2.1_vae.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "VAELoader"
+    }
+  },
+  "76:29": {
+    "inputs": {
+      "lora_name": "lightx2v_T2V_14B_cfg_step_distill_v2_lora_rank64_bf16.safetensors",
+      "strength_model": 1.5,
+      "model": [
+        "76:12",
+        0
+      ]
+    },
+    "class_type": "LoraLoaderModelOnly",
+    "_meta": {
+      "title": "LoraLoaderModelOnly"
+    }
+  },
+  "76:4": {
+    "inputs": {
+      "text": "\u8272\u8c03\u8273\u4e3d\uff0c\u8fc7\u66dd\uff0c\u9759\u6001\uff0c\u7ec6\u8282\u6a21\u7cca\u4e0d\u6e05\uff0c\u5b57\u5e55\uff0c\u98ce\u683c\uff0c\u4f5c\u54c1\uff0c\u753b\u4f5c\uff0c\u753b\u9762\uff0c\u9759\u6b62\uff0c\u6574\u4f53\u53d1\u7070\uff0c\u6700\u5dee\u8d28\u91cf\uff0c\u4f4e\u8d28\u91cf\uff0cJPEG\u538b\u7f29\u6b8b\u7559\uff0c\u4e11\u964b\u7684\uff0c\u6b8b\u7f3a\u7684\uff0c\u591a\u4f59\u7684\u624b\u6307\uff0c\u753b\u5f97\u4e0d\u597d\u7684\u624b\u90e8\uff0c\u753b\u5f97\u4e0d\u597d\u7684\u8138\u90e8\uff0c\u7578\u5f62\u7684\uff0c\u6bc1\u5bb9\u7684\uff0c\u5f62\u6001\u7578\u5f62\u7684\u80a2\u4f53\uff0c\u624b\u6307\u878d\u5408\uff0c\u9759\u6b62\u4e0d\u52a8\u7684\u753b\u9762\uff0c\u6742\u4e71\u7684\u80cc\u666f\uff0c\u4e09\u6761\u817f\uff0c\u80cc\u666f\u4eba\u5f88\u591a\uff0c\u5012\u7740\u8d70",
+      "clip": [
+        "76:9",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "CLIPTextEncode"
+    }
+  },
+  "76:17": {
+    "inputs": {
+      "step": [
+        "76:68",
+        0
+      ],
+      "sigmas": [
+        "76:18",
+        0
+      ]
+    },
+    "class_type": "SplitSigmas",
+    "_meta": {
+      "title": "SplitSigmas"
+    }
+  },
+  "76:27": {
+    "inputs": {
+      "sampler_name": "res_multistep"
+    },
+    "class_type": "KSamplerSelect",
+    "_meta": {
+      "title": "KSamplerSelect"
+    }
+  },
+  "76:5": {
+    "inputs": {
+      "unet_name": "wan2.2_bernini_r_high_noise_fp8_scaled.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "UNETLoader"
+    }
+  },
+  "76:11": {
+    "inputs": {
+      "lora_name": "lightx2v_T2V_14B_cfg_step_distill_v2_lora_rank64_bf16.safetensors",
+      "strength_model": 3,
+      "model": [
+        "76:5",
+        0
+      ]
+    },
+    "class_type": "LoraLoaderModelOnly",
+    "_meta": {
+      "title": "LoraLoaderModelOnly"
+    }
+  },
+  "76:12": {
+    "inputs": {
+      "unet_name": "wan2.2_bernini_r_low_noise_fp8_scaled.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "UNETLoader"
+    }
+  },
+  "76:16": {
+    "inputs": {
+      "samples": [
+        "76:15",
+        0
+      ],
+      "vae": [
+        "76:7",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "VAEDecode"
+    }
+  },
+  "76:19": {
+    "inputs": {
+      "add_noise": true,
+      "noise_seed": 283365432432581,
+      "cfg": [
+        "76:72",
+        0
+      ],
+      "model": [
+        "76:52",
+        0
+      ],
+      "positive": [
+        "76:50",
+        0
+      ],
+      "negative": [
+        "76:50",
+        1
+      ],
+      "sampler": [
+        "76:27",
+        0
+      ],
+      "sigmas": [
+        "76:17",
+        0
+      ],
+      "latent_image": [
+        "76:50",
+        2
+      ]
+    },
+    "class_type": "SamplerCustom",
+    "_meta": {
+      "title": "SamplerCustom"
+    }
+  },
+  "76:18": {
+    "inputs": {
+      "scheduler": "simple",
+      "steps": [
+        "76:64",
+        0
+      ],
+      "denoise": 1,
+      "model": [
+        "76:12",
+        0
+      ]
+    },
+    "class_type": "BasicScheduler",
+    "_meta": {
+      "title": "BasicScheduler"
+    }
+  },
+  "76:15": {
+    "inputs": {
+      "add_noise": false,
+      "noise_seed": 0,
+      "cfg": [
+        "76:72",
+        0
+      ],
+      "model": [
+        "76:53",
+        0
+      ],
+      "positive": [
+        "76:50",
+        0
+      ],
+      "negative": [
+        "76:50",
+        1
+      ],
+      "sampler": [
+        "76:27",
+        0
+      ],
+      "sigmas": [
+        "76:17",
+        1
+      ],
+      "latent_image": [
+        "76:19",
+        0
+      ]
+    },
+    "class_type": "SamplerCustom",
+    "_meta": {
+      "title": "SamplerCustom"
+    }
+  },
+  "76:50": {
+    "inputs": {
+      "width": [
+        "117",
+        0
+      ],
+      "height": [
+        "117",
+        1
+      ],
+      "length": 1,
+      "batch_size": 1,
+      "ref_max_size": 848,
+      "positive": [
+        "76:3",
+        0
+      ],
+      "negative": [
+        "76:4",
+        0
+      ],
+      "vae": [
+        "76:7",
+        0
+      ],
+      "source_video": [
+        "116",
+        0
+      ]
+    },
+    "class_type": "BerniniConditioning",
+    "_meta": {
+      "title": "BerniniConditioning"
+    }
+  },
+  "76:3": {
+    "inputs": {
+      "text": [
+        "76:59",
+        0
+      ],
+      "clip": [
+        "76:9",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "CLIPTextEncode"
+    }
+  },
+  "76:53": {
+    "inputs": {
+      "switch": [
+        "76:70",
+        0
+      ],
+      "on_false": [
+        "76:12",
+        0
+      ],
+      "on_true": [
+        "76:29",
+        0
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "Switch (Low Noise)"
+    }
+  },
+  "76:54": {
+    "inputs": {
+      "choice": "Default"
+    },
+    "class_type": "CustomCombo",
+    "_meta": {
+      "title": "CustomCombo"
+    }
+  },
+  "76:59": {
+    "inputs": {
+      "string_a": [
+        "76:57:2",
+        0
+      ],
+      "string_b": [
+        "76:120",
+        0
+      ],
+      "delimiter": ""
+    },
+    "class_type": "StringConcatenate",
+    "_meta": {
+      "title": "StringConcatenate"
+    }
+  },
+  "76:62": {
+    "inputs": {
+      "value": 40
+    },
+    "class_type": "PrimitiveInt",
+    "_meta": {
+      "title": "Int (Steps)"
+    }
+  },
+  "76:63": {
+    "inputs": {
+      "value": 6
+    },
+    "class_type": "PrimitiveInt",
+    "_meta": {
+      "title": "Int (Steps)"
+    }
+  },
+  "76:64": {
+    "inputs": {
+      "switch": [
+        "76:70",
+        0
+      ],
+      "on_false": [
+        "76:62",
+        0
+      ],
+      "on_true": [
+        "76:63",
+        0
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "Switch (Steps)"
+    }
+  },
+  "76:66": {
+    "inputs": {
+      "value": 20
+    },
+    "class_type": "PrimitiveInt",
+    "_meta": {
+      "title": "Int (Split Steps)"
+    }
+  },
+  "76:67": {
+    "inputs": {
+      "value": 3
+    },
+    "class_type": "PrimitiveInt",
+    "_meta": {
+      "title": "Int (Split Steps)"
+    }
+  },
+  "76:68": {
+    "inputs": {
+      "switch": [
+        "76:70",
+        0
+      ],
+      "on_false": [
+        "76:66",
+        0
+      ],
+      "on_true": [
+        "76:67",
+        0
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "Switch (Low Steps)"
+    }
+  },
+  "76:72": {
+    "inputs": {
+      "switch": [
+        "76:70",
+        0
+      ],
+      "on_false": [
+        "76:71",
+        0
+      ],
+      "on_true": [
+        "76:73",
+        0
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "Switch (CFG)"
+    }
+  },
+  "76:73": {
+    "inputs": {
+      "value": 1
+    },
+    "class_type": "PrimitiveFloat",
+    "_meta": {
+      "title": "Float (CFG)"
+    }
+  },
+  "76:71": {
+    "inputs": {
+      "value": 5
+    },
+    "class_type": "PrimitiveFloat",
+    "_meta": {
+      "title": "Float (CFG)"
+    }
+  },
+  "76:70": {
+    "inputs": {
+      "value": true
+    },
+    "class_type": "PrimitiveBoolean",
+    "_meta": {
+      "title": "Boolean (Enable Turbo LoRA?)"
+    }
+  },
+  "76:52": {
+    "inputs": {
+      "switch": [
+        "76:70",
+        0
+      ],
+      "on_false": [
+        "76:5",
+        0
+      ],
+      "on_true": [
+        "76:11",
+        0
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "Switch (High Noise)"
+    }
+  },
+  "76:120": {
+    "inputs": {
+      "value": "make it night"
+    },
+    "class_type": "PrimitiveStringMultiline",
+    "_meta": {
+      "title": "Text Multiline (User Prompt)"
+    }
+  },
+  "114": {
+    "inputs": {
+      "image": "desert_oasis_backyard.png"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "LoadImage"
+    }
+  },
+  "115": {
+    "inputs": {
+      "filename_prefix": "Bernini-R",
+      "images": [
+        "76:16",
+        0
+      ]
+    },
+    "class_type": "SaveImage",
+    "_meta": {
+      "title": "SaveImage"
+    }
+  },
+  "116": {
+    "inputs": {
+      "resize_type": "scale longer dimension",
+      "resize_type.longer_size": 1280,
+      "scale_method": "area",
+      "input": [
+        "114",
+        0
+      ]
+    },
+    "class_type": "ResizeImageMaskNode",
+    "_meta": {
+      "title": "ResizeImageMaskNode"
+    }
+  },
+  "117": {
+    "inputs": {
+      "image": [
+        "116",
+        0
+      ]
+    },
+    "class_type": "GetImageSize",
+    "_meta": {
+      "title": "GetImageSize"
+    }
+  }
+}

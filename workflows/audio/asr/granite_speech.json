@@ -1,0 +1,59 @@
+{
+  "1": {
+    "class_type": "GraniteASREngineNode",
+    "inputs": {
+      "model_name": "granite-speech-4.1-2b-plus",
+      "device": "auto",
+      "max_new_tokens": 512,
+      "dtype": "auto",
+      "attn_implementation": "auto",
+      "asr_use_forced_aligner": false,
+      "asr_translate_target_language": "English",
+      "asr_translate_instruction_override": "translate the speech from {source_language} into {target_language}. Return only the {target_language} translation, not the original {source_language} transcript.",
+      "do_sample": false,
+      "num_beams": 1,
+      "temperature": 1.0,
+      "top_k": 50,
+      "top_p": 1.0,
+      "repetition_penalty": 1.0,
+      "length_penalty": 1.0,
+      "no_repeat_ngram_size": 0,
+      "early_stopping": false
+    }
+  },
+  "2": {
+    "class_type": "LoadAudio",
+    "inputs": {
+      "audio": "example.wav"
+    }
+  },
+  "3": {
+    "class_type": "UnifiedASRTranscribeNode",
+    "inputs": {
+      "engine": [
+        "1",
+        0
+      ],
+      "audio": [
+        "2",
+        0
+      ],
+      "language": "Auto",
+      "task": "transcribe",
+      "timestamps": "none",
+      "chunk_size": 30,
+      "overlap": 2,
+      "enable_asr_cache": false,
+      "diarization": false
+    }
+  },
+  "4": {
+    "class_type": "PreviewAny",
+    "inputs": {
+      "source": [
+        "3",
+        0
+      ]
+    }
+  }
+}

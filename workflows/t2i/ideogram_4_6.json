@@ -1,0 +1,273 @@
+{
+  "1": {
+    "inputs": {
+      "unet_name": "ideogram_4.6_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "UNETLoader"
+    }
+  },
+  "2": {
+    "inputs": {
+      "clip_name": "qwen3vl_8b_int8_convrot.safetensors",
+      "type": "ideogram4",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "CLIPLoader"
+    }
+  },
+  "3": {
+    "inputs": {
+      "vae_name": "flux2-vae.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "VAELoader"
+    }
+  },
+  "4": {
+    "inputs": {
+      "lora_name": "qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors",
+      "strength_model": 0,
+      "strength_clip": 1,
+      "model": [
+        "1",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ]
+    },
+    "class_type": "LoraLoader",
+    "_meta": {
+      "title": "Magic prompt LoRA (text encoder only)"
+    }
+  },
+  "5": {
+    "inputs": {
+      "value": "Fashion poster. Tight waist-up beauty portrait, head turned 20 degrees to her left, chin lifted slightly, camera at chest height and slightly below the chin, face lit straight on. Narrow opaque black cat-eye sunglasses sitting high on the nose bridge, small gap at the cheek, eyes not visible. Glossy tomato-red lips slightly parted with a crisp highlight, freckles across nose and cheeks, porcelain skin with visible pores. Copper-ginger hair in loose waves falling on both shoulders, one chunky oversized gold hoop earring on the visible ear catching warm light. Wide-brim black leather hat worn high so the brow and sunglasses stay fully lit, brim tilted a few degrees, soft edge shadow on the cheek only. Flat crimson backdrop brightening to orange at the lower right; a huge ghosted serif wordmark \"IDEOGRAM\" spans behind her head at eye level, cropped hard by the left and right frame edges, only a step darker than the backdrop. Top right small cream numerals stack \"19.00\" over \"17.08\". Bottom right a thin outlined horizontal bar reads \"OPEN-WEIGHT MODEL\", directly beneath it a huge blocky condensed orange \"IDEOGRAM\" flush to the right edge with a tiny cream \"4.6\" cropped at the bottom. Barcode at the bottom left, no caption under it. A few thin white orbit ellipses and small four-point sparkles scattered sparsely. Hard warm flash key from the front right, black fill, high contrast, glossy print, heavy film grain. Ink #14110F, cream #F2EFE9, tomato #D6402C, orange #F26B1D."
+    },
+    "class_type": "PrimitiveStringMultiline",
+    "_meta": {
+      "title": "Prompt"
+    }
+  },
+  "6": {
+    "inputs": {
+      "value": true
+    },
+    "class_type": "PrimitiveBoolean",
+    "_meta": {
+      "title": "Magic prompt (rewrite the prompt into a caption)"
+    }
+  },
+  "7": {
+    "inputs": {
+      "prompt": [
+        "5",
+        0
+      ],
+      "seed": 42,
+      "max_length": 8192,
+      "temperature": 0.7,
+      "top_k": 20,
+      "top_p": 0.8,
+      "clip": [
+        "4",
+        1
+      ],
+      "width": [
+        "16",
+        0
+      ],
+      "height": [
+        "16",
+        1
+      ]
+    },
+    "class_type": "Ideogram46MagicPrompt",
+    "_meta": {
+      "title": "Ideogram46MagicPrompt"
+    }
+  },
+  "8": {
+    "inputs": {
+      "switch": [
+        "6",
+        0
+      ],
+      "on_false": [
+        "5",
+        0
+      ],
+      "on_true": [
+        "7",
+        0
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "Use the magic prompt caption"
+    }
+  },
+  "9": {
+    "inputs": {
+      "text": [
+        "8",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "CLIP Text Encode (no LoRA)"
+    }
+  },
+  "10": {
+    "inputs": {
+      "sampler_name": "euler"
+    },
+    "class_type": "KSamplerSelect",
+    "_meta": {
+      "title": "KSamplerSelect"
+    }
+  },
+  "11": {
+    "inputs": {
+      "noise_seed": 42
+    },
+    "class_type": "RandomNoise",
+    "_meta": {
+      "title": "RandomNoise"
+    }
+  },
+  "12": {
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "conditioning": [
+        "9",
+        0
+      ]
+    },
+    "class_type": "BasicGuider",
+    "_meta": {
+      "title": "BasicGuider"
+    }
+  },
+  "13": {
+    "inputs": {
+      "noise": [
+        "11",
+        0
+      ],
+      "guider": [
+        "12",
+        0
+      ],
+      "sampler": [
+        "10",
+        0
+      ],
+      "sigmas": [
+        "15",
+        0
+      ],
+      "latent_image": [
+        "17",
+        0
+      ]
+    },
+    "class_type": "SamplerCustomAdvanced",
+    "_meta": {
+      "title": "SamplerCustomAdvanced"
+    }
+  },
+  "14": {
+    "inputs": {
+      "samples": [
+        "13",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "VAEDecode"
+    }
+  },
+  "16": {
+    "inputs": {
+      "aspect_ratio": "2:3 (Portrait Photo)",
+      "megapixels": 2,
+      "multiple": 32
+    },
+    "class_type": "ResolutionSelector",
+    "_meta": {
+      "title": "Resolution Selector (size)"
+    }
+  },
+  "17": {
+    "inputs": {
+      "width": [
+        "16",
+        0
+      ],
+      "height": [
+        "16",
+        1
+      ],
+      "batch_size": 1
+    },
+    "class_type": "EmptyFlux2LatentImage",
+    "_meta": {
+      "title": "EmptyFlux2LatentImage"
+    }
+  },
+  "18": {
+    "inputs": {
+      "filename_prefix": "image_ideogram_4_6_text_to_image",
+      "images": [
+        "14",
+        0
+      ]
+    },
+    "class_type": "SaveImage",
+    "_meta": {
+      "title": "SaveImage"
+    }
+  },
+  "15": {
+    "inputs": {
+      "steps": 12,
+      "width": [
+        "16",
+        0
+      ],
+      "height": [
+        "16",
+        1
+      ],
+      "mu": 1.25,
+      "std": 2.25,
+      "alpha": 0.25
+    },
+    "class_type": "Ideogram4Scheduler",
+    "_meta": {
+      "title": "Ideogram4Scheduler"
+    }
+  }
+}

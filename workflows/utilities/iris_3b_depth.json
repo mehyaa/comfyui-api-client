@@ -1,0 +1,47 @@
+{
+  "1": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "example.png"
+    }
+  },
+  "2": {
+    "class_type": "Iris3BModelLoader",
+    "inputs": {
+      "checkpoint": "iris-3b/depth/iris-3b-depth_bf16.safetensors",
+      "empty_prompt": "iris-3b/depth/empty_prompt.safetensors",
+      "attention": "sdpa",
+      "precision": "bf16_autocast",
+      "task": "depth",
+      "device_policy": "cpu_after_run"
+    }
+  },
+  "3": {
+    "class_type": "Iris3BDepth",
+    "inputs": {
+      "image": [
+        "1",
+        0
+      ],
+      "depth_model": [
+        "2",
+        0
+      ],
+      "max_side": 1024,
+      "invert": false,
+      "percentile_low": 2.0,
+      "percentile_high": 98.0,
+      "palette": "grayscale"
+    }
+  },
+  "4": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "3",
+        0
+      ],
+      "filename_prefix": "iris3b/depth"
+    }
+  }
+}

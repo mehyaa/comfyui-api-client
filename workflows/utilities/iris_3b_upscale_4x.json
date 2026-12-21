@@ -1,0 +1,45 @@
+{
+  "1": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "example.png"
+    }
+  },
+  "2": {
+    "class_type": "Iris3BModelLoader",
+    "inputs": {
+      "checkpoint": "iris-3b/upscaler/iris-3b-upscaler_bf16.safetensors",
+      "empty_prompt": "iris-3b/upscaler/empty_prompt.safetensors",
+      "attention": "sdpa",
+      "precision": "bf16_autocast",
+      "task": "upscaler",
+      "device_policy": "cpu_after_run"
+    }
+  },
+  "3": {
+    "class_type": "Iris3BRestore4x",
+    "inputs": {
+      "image": [
+        "1",
+        0
+      ],
+      "restorer": [
+        "2",
+        0
+      ],
+      "budget": "fit_budget",
+      "color_fix": true,
+      "output_scale": 4.0
+    }
+  },
+  "4": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "3",
+        0
+      ],
+      "filename_prefix": "iris3b/upscale_4x"
+    }
+  }
+}

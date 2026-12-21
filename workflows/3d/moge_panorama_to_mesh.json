@@ -1,0 +1,149 @@
+{
+  "29:5": {
+    "inputs": {
+      "resolution_level": 5,
+      "split_resolution": 512,
+      "merge_resolution": 1024,
+      "batch_size": 4,
+      "refine_steps": 3,
+      "moge_model": [
+        "29:8",
+        0
+      ],
+      "image": [
+        "29:34",
+        0
+      ]
+    },
+    "class_type": "MoGePanoramaInference",
+    "_meta": {
+      "title": "MoGePanoramaInference"
+    }
+  },
+  "29:24": {
+    "inputs": {
+      "batch_index": 0,
+      "decimation": 1,
+      "discontinuity_threshold": 0.04,
+      "texture": true,
+      "moge_geometry": [
+        "29:5",
+        0
+      ]
+    },
+    "class_type": "MoGePointMapToMesh",
+    "_meta": {
+      "title": "MoGePointMapToMesh"
+    }
+  },
+  "29:8": {
+    "inputs": {
+      "model_name": "moge_2_vitl_normal_fp16.safetensors"
+    },
+    "class_type": "LoadMoGeModel",
+    "_meta": {
+      "title": "LoadMoGeModel"
+    }
+  },
+  "29:30": {
+    "inputs": {
+      "expression": "a > 2048",
+      "values.a": [
+        "29:31",
+        0
+      ]
+    },
+    "class_type": "ComfyMathExpression",
+    "_meta": {
+      "title": "ComfyMathExpression"
+    }
+  },
+  "29:31": {
+    "inputs": {
+      "image": [
+        "28",
+        0
+      ]
+    },
+    "class_type": "GetImageSize",
+    "_meta": {
+      "title": "GetImageSize"
+    }
+  },
+  "29:33": {
+    "inputs": {
+      "switch": [
+        "29:30",
+        2
+      ],
+      "on_false": [
+        "28",
+        0
+      ],
+      "on_true": [
+        "29:38",
+        0
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "ComfySwitchNode"
+    }
+  },
+  "29:34": {
+    "inputs": {
+      "switch": false,
+      "on_false": [
+        "28",
+        0
+      ],
+      "on_true": [
+        "29:33",
+        0
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "ComfySwitchNode"
+    }
+  },
+  "29:38": {
+    "inputs": {
+      "resize_type": "scale longer dimension",
+      "resize_type.longer_size": 2048,
+      "scale_method": "lanczos",
+      "input": [
+        "28",
+        0
+      ]
+    },
+    "class_type": "ResizeImageMaskNode",
+    "_meta": {
+      "title": "ResizeImageMaskNode"
+    }
+  },
+  "28": {
+    "inputs": {
+      "image": "lego_street_panorama.png",
+      "upload": "image"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "LoadImage"
+    }
+  },
+  "7": {
+    "inputs": {
+      "filename_prefix": "3d/Moge",
+      "image": "",
+      "mesh": [
+        "29:24",
+        0
+      ]
+    },
+    "class_type": "SaveGLB",
+    "_meta": {
+      "title": "SaveGLB"
+    }
+  }
+}

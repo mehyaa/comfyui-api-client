@@ -1,0 +1,535 @@
+{
+  "233:90": {
+    "inputs": {
+      "value": 1024
+    },
+    "class_type": "PrimitiveInt",
+    "_meta": {
+      "title": "Rendered Mesh Resolution"
+    }
+  },
+  "233:93": {
+    "inputs": {
+      "value": 4096
+    },
+    "class_type": "PrimitiveInt",
+    "_meta": {
+      "title": "Texture Resolution"
+    }
+  },
+  "1": {
+    "inputs": {
+      "unet_name": "flux-2-klein-base-9b_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "UNETLoader"
+    }
+  },
+  "3": {
+    "inputs": {
+      "selection": "sla",
+      "selection.keep_percent": 20,
+      "start_percent": 0,
+      "end_percent": 1,
+      "dense_blocks": "",
+      "min_tokens": 12288,
+      "extra_tokens": 256,
+      "sink_conditioning": "exact_kv_and_rows",
+      "verbose": false,
+      "model": [
+        "1",
+        0
+      ]
+    },
+    "class_type": "BlockSparseAttention",
+    "_meta": {
+      "title": "BlockSparseAttention"
+    }
+  },
+  "4": {
+    "inputs": {
+      "lora_name": "ultratex_flux2_klein_9b_albedo_lora_bf16.safetensors",
+      "strength_model": 1,
+      "model": [
+        "105",
+        0
+      ]
+    },
+    "class_type": "LoraLoaderModelOnly",
+    "_meta": {
+      "title": "LoraLoaderModelOnly"
+    }
+  },
+  "5": {
+    "inputs": {
+      "lora_name": "ultratex_flux2_klein_9b_metallic_roughness_lora_bf16.safetensors",
+      "strength_model": 1,
+      "model": [
+        "3",
+        0
+      ]
+    },
+    "class_type": "LoraLoaderModelOnly",
+    "_meta": {
+      "title": "LoraLoaderModelOnly"
+    }
+  },
+  "7": {
+    "inputs": {
+      "conditioning_name": "flux-2-klein-9b_empty_prompt.safetensors"
+    },
+    "class_type": "ConditioningLoader",
+    "_meta": {
+      "title": "ConditioningLoader"
+    }
+  },
+  "8": {
+    "inputs": {
+      "vae_name": "ultratex_flux2_vae_fp32.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "VAELoader"
+    }
+  },
+  "11": {
+    "inputs": {
+      "model_3d": [
+        "234",
+        0
+      ]
+    },
+    "class_type": "Get3DComponents",
+    "_meta": {
+      "title": "Get3DComponents"
+    }
+  },
+  "18": {
+    "inputs": {
+      "count": 4,
+      "yaw": 360,
+      "pitch": 0,
+      "poles": "top and bottom",
+      "camera_info": [
+        "234",
+        2
+      ]
+    },
+    "class_type": "CreateCameraOrbit",
+    "_meta": {
+      "title": "CreateCameraOrbit"
+    }
+  },
+  "13": {
+    "inputs": {
+      "mode": "world normal",
+      "width": [
+        "233:90",
+        0
+      ],
+      "height": [
+        "233:90",
+        0
+      ],
+      "background": "#ffffff",
+      "mesh": [
+        "11",
+        0
+      ],
+      "camera_info": [
+        "18",
+        0
+      ]
+    },
+    "class_type": "RenderMesh",
+    "_meta": {
+      "title": "RenderMesh"
+    }
+  },
+  "14": {
+    "inputs": {
+      "image": "sir_frog.png",
+      "upload": "image"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "LoadImage"
+    }
+  },
+  "16": {
+    "inputs": {
+      "extra_views": "off",
+      "conditioning": [
+        "7",
+        0
+      ],
+      "vae": [
+        "8",
+        0
+      ],
+      "normals": [
+        "13",
+        0
+      ],
+      "masks": [
+        "13",
+        1
+      ],
+      "reference": [
+        "242",
+        0
+      ],
+      "reference_mask": [
+        "200",
+        0
+      ]
+    },
+    "class_type": "UltraTexConditioning",
+    "_meta": {
+      "title": "UltraTexConditioning"
+    }
+  },
+  "17": {
+    "inputs": {
+      "width": [
+        "233:90",
+        0
+      ],
+      "height": [
+        "233:90",
+        0
+      ],
+      "batch_size": 6
+    },
+    "class_type": "EmptyFlux2LatentImage",
+    "_meta": {
+      "title": "EmptyFlux2LatentImage"
+    }
+  },
+  "20": {
+    "inputs": {
+      "seed": 1,
+      "steps": 4,
+      "cfg": 1,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1,
+      "model": [
+        "4",
+        0
+      ],
+      "positive": [
+        "16",
+        0
+      ],
+      "negative": [
+        "16",
+        0
+      ],
+      "latent_image": [
+        "17",
+        0
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "KSampler"
+    }
+  },
+  "21": {
+    "inputs": {
+      "samples": [
+        "20",
+        0
+      ],
+      "vae": [
+        "8",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "VAEDecode"
+    }
+  },
+  "22": {
+    "inputs": {
+      "resolution": [
+        "233:93",
+        0
+      ],
+      "blend_exponent": 4,
+      "fill_unseen": true,
+      "mesh": [
+        "11",
+        0
+      ],
+      "images": [
+        "21",
+        0
+      ],
+      "camera_info": [
+        "18",
+        0
+      ]
+    },
+    "class_type": "BakeTextureFromViews",
+    "_meta": {
+      "title": "BakeTextureFromViews"
+    }
+  },
+  "60": {
+    "inputs": {
+      "seed": 4,
+      "steps": 8,
+      "cfg": 1,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1,
+      "model": [
+        "5",
+        0
+      ],
+      "positive": [
+        "16",
+        0
+      ],
+      "negative": [
+        "16",
+        0
+      ],
+      "latent_image": [
+        "17",
+        0
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "KSampler"
+    }
+  },
+  "61": {
+    "inputs": {
+      "samples": [
+        "60",
+        0
+      ],
+      "vae": [
+        "8",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "VAEDecode"
+    }
+  },
+  "62": {
+    "inputs": {
+      "resolution": [
+        "233:93",
+        0
+      ],
+      "blend_exponent": 4,
+      "fill_unseen": true,
+      "mesh": [
+        "11",
+        0
+      ],
+      "images": [
+        "61",
+        0
+      ],
+      "camera_info": [
+        "18",
+        0
+      ]
+    },
+    "class_type": "BakeTextureFromViews",
+    "_meta": {
+      "title": "BakeTextureFromViews"
+    }
+  },
+  "80": {
+    "inputs": {
+      "mesh": [
+        "11",
+        0
+      ],
+      "base_color": [
+        "228",
+        0
+      ],
+      "metallic": [
+        "231",
+        0
+      ],
+      "roughness": [
+        "230",
+        0
+      ]
+    },
+    "class_type": "ApplyTextureToMesh",
+    "_meta": {
+      "title": "ApplyTextureToMesh"
+    }
+  },
+  "81": {
+    "inputs": {
+      "filename_prefix": "3d/ultratex_texture_3d_model",
+      "image": "",
+      "mesh": [
+        "80",
+        0
+      ]
+    },
+    "class_type": "SaveGLB",
+    "_meta": {
+      "title": "SaveGLB"
+    }
+  },
+  "105": {
+    "inputs": {
+      "lora_name": "flux-2-klein-9b_distill_lora_avg_rank_345_bf16.safetensors",
+      "strength_model": 0.5,
+      "model": [
+        "3",
+        0
+      ]
+    },
+    "class_type": "LoraLoaderModelOnly",
+    "_meta": {
+      "title": "LoraLoaderModelOnly"
+    }
+  },
+  "200": {
+    "inputs": {
+      "bg_removal_model": [
+        "201",
+        0
+      ],
+      "image": [
+        "242",
+        0
+      ]
+    },
+    "class_type": "RemoveBackground",
+    "_meta": {
+      "title": "RemoveBackground"
+    }
+  },
+  "201": {
+    "inputs": {
+      "bg_removal_name": "birefnet.safetensors"
+    },
+    "class_type": "LoadBackgroundRemovalModel",
+    "_meta": {
+      "title": "LoadBackgroundRemovalModel"
+    }
+  },
+  "223": {
+    "inputs": {
+      "image": [
+        "62",
+        0
+      ]
+    },
+    "class_type": "SplitImageChannels",
+    "_meta": {
+      "title": "SplitImageChannels"
+    }
+  },
+  "228": {
+    "inputs": {
+      "filename_prefix": "3d/ultratex_texture_3d_model_albedo",
+      "format": "png",
+      "format.bit_depth": "8-bit",
+      "format.input_color_space": "sRGB",
+      "format.channels": "auto",
+      "images": [
+        "22",
+        0
+      ]
+    },
+    "class_type": "SaveImageAdvanced",
+    "_meta": {
+      "title": "Save Albedo"
+    }
+  },
+  "230": {
+    "inputs": {
+      "filename_prefix": "3d/ultratex_texture_3d_model_roughness",
+      "format": "png",
+      "format.bit_depth": "8-bit",
+      "format.input_color_space": "sRGB",
+      "format.channels": "grayscale (1 channel)",
+      "images": [
+        "223",
+        1
+      ]
+    },
+    "class_type": "SaveImageAdvanced",
+    "_meta": {
+      "title": "Save Roughness"
+    }
+  },
+  "231": {
+    "inputs": {
+      "filename_prefix": "3d/ultratex_texture_3d_model_metallic",
+      "format": "png",
+      "format.bit_depth": "8-bit",
+      "format.input_color_space": "sRGB",
+      "format.channels": "grayscale (1 channel)",
+      "images": [
+        "223",
+        2
+      ]
+    },
+    "class_type": "SaveImageAdvanced",
+    "_meta": {
+      "title": "Save Metallic"
+    }
+  },
+  "234": {
+    "inputs": {
+      "model_file": "sir_frog.obj",
+      "viewport_state": {},
+      "width": [
+        "233:90",
+        0
+      ],
+      "height": [
+        "233:90",
+        0
+      ]
+    },
+    "class_type": "Load3DAdvanced",
+    "_meta": {
+      "title": "Load3DAdvanced"
+    }
+  },
+  "242": {
+    "inputs": {
+      "target_width": [
+        "233:90",
+        0
+      ],
+      "target_height": [
+        "233:90",
+        0
+      ],
+      "padding_color": "white",
+      "interpolation": "area",
+      "image": [
+        "14",
+        0
+      ]
+    },
+    "class_type": "ResizeAndPadImage",
+    "_meta": {
+      "title": "ResizeAndPadImage"
+    }
+  }
+}

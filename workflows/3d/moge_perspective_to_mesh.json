@@ -1,0 +1,148 @@
+{
+  "67:54": {
+    "inputs": {
+      "batch_index": 0,
+      "decimation": 1,
+      "discontinuity_threshold": 0.04,
+      "texture": true,
+      "moge_geometry": [
+        "67:55",
+        0
+      ]
+    },
+    "class_type": "MoGePointMapToMesh",
+    "_meta": {
+      "title": "MoGePointMapToMesh"
+    }
+  },
+  "67:55": {
+    "inputs": {
+      "resolution_level": 9,
+      "fov_x_degrees": 0,
+      "batch_size": 4,
+      "force_projection": true,
+      "apply_mask": true,
+      "refine_steps": 3,
+      "moge_model": [
+        "67:58",
+        0
+      ],
+      "image": [
+        "67:66",
+        0
+      ]
+    },
+    "class_type": "MoGeInference",
+    "_meta": {
+      "title": "MoGeInference"
+    }
+  },
+  "67:58": {
+    "inputs": {
+      "model_name": "moge_2_vitl_normal_fp16.safetensors"
+    },
+    "class_type": "LoadMoGeModel",
+    "_meta": {
+      "title": "LoadMoGeModel"
+    }
+  },
+  "67:59": {
+    "inputs": {
+      "expression": "a > 2048",
+      "values.a": [
+        "67:60",
+        0
+      ]
+    },
+    "class_type": "ComfyMathExpression",
+    "_meta": {
+      "title": "ComfyMathExpression"
+    }
+  },
+  "67:60": {
+    "inputs": {
+      "image": [
+        "9",
+        0
+      ]
+    },
+    "class_type": "GetImageSize",
+    "_meta": {
+      "title": "GetImageSize"
+    }
+  },
+  "67:61": {
+    "inputs": {
+      "upscale_method": "lanczos",
+      "largest_size": 2048,
+      "image": [
+        "9",
+        0
+      ]
+    },
+    "class_type": "ImageScaleToMaxDimension",
+    "_meta": {
+      "title": "ImageScaleToMaxDimension"
+    }
+  },
+  "67:62": {
+    "inputs": {
+      "switch": [
+        "67:59",
+        2
+      ],
+      "on_false": [
+        "9",
+        0
+      ],
+      "on_true": [
+        "67:61",
+        0
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "ComfySwitchNode"
+    }
+  },
+  "67:66": {
+    "inputs": {
+      "switch": true,
+      "on_false": [
+        "9",
+        0
+      ],
+      "on_true": [
+        "67:62",
+        0
+      ]
+    },
+    "class_type": "ComfySwitchNode",
+    "_meta": {
+      "title": "ComfySwitchNode"
+    }
+  },
+  "9": {
+    "inputs": {
+      "image": "modern_living_room.png",
+      "upload": "image"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "LoadImage"
+    }
+  },
+  "21": {
+    "inputs": {
+      "filename_prefix": "3d/ComfyUI",
+      "mesh": [
+        "67:54",
+        0
+      ]
+    },
+    "class_type": "SaveGLB",
+    "_meta": {
+      "title": "SaveGLB"
+    }
+  }
+}

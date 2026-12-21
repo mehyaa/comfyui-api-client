@@ -1,0 +1,52 @@
+{
+  "1": {
+    "class_type": "TangoFluxLoader",
+    "inputs": {
+      "enable_teacache": false,
+      "rel_l1_thresh": 0.25
+    }
+  },
+  "2": {
+    "class_type": "TangoFluxSampler",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "prompt": "Crackling campfire in a quiet pine forest at night with gentle crickets",
+      "steps": 50,
+      "guidance_scale": 4.5,
+      "duration": 10,
+      "seed": 42,
+      "batch_size": 1,
+      "offload_model_to_cpu": true
+    }
+  },
+  "3": {
+    "class_type": "TangoFluxVAEDecodeAndPlay",
+    "inputs": {
+      "vae": [
+        "1",
+        1
+      ],
+      "latents": [
+        "2",
+        0
+      ],
+      "tile_size": 32,
+      "filename_prefix": "tangoflux_sfx",
+      "format": "wav",
+      "save_output": false
+    }
+  },
+  "4": {
+    "class_type": "SaveAudio",
+    "inputs": {
+      "audio": [
+        "3",
+        0
+      ],
+      "filename_prefix": "audio/tangoflux_sfx"
+    }
+  }
+}

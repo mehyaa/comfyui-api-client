@@ -1,0 +1,142 @@
+{
+  "1": {
+    "class_type": "Iris3BModelLoader",
+    "inputs": {
+      "checkpoint": "iris-3b/iris-3b_bf16.safetensors",
+      "empty_prompt": "None",
+      "attention": "sdpa",
+      "precision": "bf16_autocast",
+      "task": "t2i",
+      "device_policy": "cpu_after_run"
+    }
+  },
+  "2": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_4b_int8_convrot.safetensors",
+      "type": "stable_diffusion",
+      "device": "default"
+    }
+  },
+  "3": {
+    "class_type": "Iris3BCLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "prompt": "A natural-light photograph of a small handmade robot sitting on a walnut workbench beside a half-repaired mechanical clock. The robot has brushed copper panels, two round glass eyes, and articulated fingers holding a tiny brass gear. An open notebook with pencil sketches lies in the foreground; shelves of neatly arranged tools fade into the background. Late-afternoon sunlight enters from the left, casting long soft shadows. Warm copper and wood tones contrast with cool blue reflections in the glass. Eye-level composition, realistic material textures, subtle depth of field, no lettering or watermark."
+    }
+  },
+  "4": {
+    "class_type": "Iris3BCLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "2",
+        0
+      ],
+      "prompt": ""
+    }
+  },
+  "5": {
+    "class_type": "Iris3BEmptyPixelLatent",
+    "inputs": {
+      "width": 1024,
+      "height": 1024,
+      "batch_size": 1
+    }
+  },
+  "6": {
+    "class_type": "Iris3BSigmaScheduler",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "steps": 50,
+      "shift_mode": "checkpoint",
+      "manual_shift": 4.0
+    }
+  },
+  "7": {
+    "class_type": "SamplerDPMPP_2M_SDE",
+    "inputs": {
+      "solver_type": "midpoint",
+      "eta": 0.0,
+      "s_noise": 1.0,
+      "noise_device": "cpu"
+    }
+  },
+  "8": {
+    "class_type": "CFGGuider",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "positive": [
+        "3",
+        0
+      ],
+      "negative": [
+        "4",
+        0
+      ],
+      "cfg": 3.0
+    }
+  },
+  "9": {
+    "class_type": "Iris3BReferenceNoise",
+    "inputs": {
+      "sigmas": [
+        "6",
+        0
+      ],
+      "seed": 0
+    }
+  },
+  "10": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "noise": [
+        "9",
+        0
+      ],
+      "guider": [
+        "8",
+        0
+      ],
+      "sampler": [
+        "7",
+        0
+      ],
+      "sigmas": [
+        "6",
+        0
+      ],
+      "latent_image": [
+        "5",
+        0
+      ]
+    }
+  },
+  "11": {
+    "class_type": "Iris3BPixelDecode",
+    "inputs": {
+      "latent": [
+        "10",
+        0
+      ]
+    }
+  },
+  "12": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "11",
+        0
+      ],
+      "filename_prefix": "iris3b/t2i"
+    }
+  }
+}

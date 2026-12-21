@@ -1,0 +1,91 @@
+{
+  "1": {
+    "class_type": "LoadVideo",
+    "inputs": {
+      "file": "example.mp4"
+    }
+  },
+  "2": {
+    "class_type": "GetVideoComponents",
+    "inputs": {
+      "video": [
+        "1",
+        0
+      ]
+    }
+  },
+  "3": {
+    "class_type": "HunyuanVideoFoleyModelLoader",
+    "inputs": {
+      "quantization": "fp8_e4m3fn",
+      "cpu_offload": true,
+      "model_path": "",
+      "config_path": ""
+    }
+  },
+  "4": {
+    "class_type": "HunyuanVideoFoleyDependenciesLoader",
+    "inputs": {
+      "model": [
+        "3",
+        0
+      ],
+      "load_text_encoder": true,
+      "load_feature_extractor": true
+    }
+  },
+  "5": {
+    "class_type": "HunyuanVideoFoleyTorchCompile",
+    "inputs": {
+      "dependencies": [
+        "4",
+        0
+      ],
+      "compile_vae": false,
+      "compile_mode": "default",
+      "backend": "eager"
+    }
+  },
+  "6": {
+    "class_type": "HunyuanVideoFoleyGeneratorAdvanced",
+    "inputs": {
+      "images": [
+        "2",
+        0
+      ],
+      "compiled_model": [
+        "5",
+        0
+      ],
+      "fps": [
+        "2",
+        2
+      ],
+      "text_prompt": "Cinematic natural foley sound design, footsteps, ambient environment",
+      "guidance_scale": 4.5,
+      "num_inference_steps": 30,
+      "sample_nums": 1,
+      "seed": 42,
+      "negative_prompt": "noisy, harsh, distorted",
+      "output_format": "frames",
+      "output_folder": "hunyuan_foley",
+      "filename_prefix": "foley_",
+      "feature_extraction_batch_size": 4,
+      "syncformer_batch_size": 1,
+      "memory_efficient": true,
+      "cpu_offload": true,
+      "enabled": true,
+      "silent_audio": true
+    }
+  },
+  "7": {
+    "class_type": "SaveAudio",
+    "inputs": {
+      "audio": [
+        "6",
+        2
+      ],
+      "filename_prefix": "audio/hunyuanvideo_foley"
+    }
+  }
+}

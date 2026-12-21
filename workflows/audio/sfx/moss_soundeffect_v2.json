@@ -1,0 +1,38 @@
+{
+  "1": {
+    "class_type": "MossSoundEffectV2EngineNode",
+    "inputs": {
+      "model": "MOSS-SoundEffect-v2.0",
+      "device": "auto",
+      "dtype": "auto",
+      "inference_steps": 50,
+      "cfg_scale": 4.0,
+      "sigma_shift": 5.0,
+      "negative_prompt": "loud, distorted, ugly, static, clipping, low quality"
+    }
+  },
+  "2": {
+    "class_type": "UnifiedSoundEffectsNode",
+    "inputs": {
+      "TTS_engine": [
+        "1",
+        0
+      ],
+      "description": "Heavy thunderstorm rain falling on a tin roof with distant rolling thunder and wind gusts",
+      "duration_seconds": 8.0,
+      "seed": 42,
+      "crossfade_seconds": 1.0,
+      "enable_audio_cache": false
+    }
+  },
+  "3": {
+    "class_type": "SaveAudio",
+    "inputs": {
+      "audio": [
+        "2",
+        0
+      ],
+      "filename_prefix": "audio/moss_sfx_v2"
+    }
+  }
+}

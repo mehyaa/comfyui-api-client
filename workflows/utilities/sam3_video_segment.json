@@ -1,0 +1,68 @@
+{
+  "114:100": {
+    "inputs": {
+      "text": "unicorn",
+      "clip": [
+        "114:102",
+        1
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "CLIPTextEncode"
+    }
+  },
+  "114:101": {
+    "inputs": {
+      "threshold": 0.5,
+      "refine_iterations": 2,
+      "individual_masks": false,
+      "model": [
+        "114:102",
+        0
+      ],
+      "image": [
+        "114:104",
+        0
+      ],
+      "conditioning": [
+        "114:100",
+        0
+      ]
+    },
+    "class_type": "SAM3_Detect",
+    "_meta": {
+      "title": "SAM3_Detect"
+    }
+  },
+  "114:102": {
+    "inputs": {
+      "ckpt_name": "sam3.1_multiplex_fp16.safetensors"
+    },
+    "class_type": "CheckpointLoaderSimple",
+    "_meta": {
+      "title": "CheckpointLoaderSimple"
+    }
+  },
+  "114:104": {
+    "inputs": {
+      "video": [
+        "115",
+        0
+      ]
+    },
+    "class_type": "GetVideoComponents",
+    "_meta": {
+      "title": "GetVideoComponents"
+    }
+  },
+  "115": {
+    "inputs": {
+      "file": "drinking_unicorn.mp4"
+    },
+    "class_type": "LoadVideo",
+    "_meta": {
+      "title": "LoadVideo"
+    }
+  }
+}

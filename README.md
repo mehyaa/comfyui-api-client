@@ -1,11 +1,11 @@
-# ComfyUI API Client
+# ComfyUI API Client (v2 — Multimodal)
 
-A Node.js CLI for running batches of text-to-image, image-editing, seamless texture, and utility workflows against a local or remote [ComfyUI](https://github.com/comfyanonymous/ComfyUI) server. It includes ready-to-run workflow templates organized by task category, tracks generation progress over WebSocket, and saves images in the format named by each input record.
+A Node.js CLI for running batches of **text-to-image, image-editing, seamless texture, video, audio/music/TTS/ASR/SFX/V2A/stem-separation, 3D/Gaussian splat, PBR material, vision utility, and Vision-LLM** workflows against a local or remote [ComfyUI](https://github.com/Comfy-Org/ComfyUI) server (`v0.49.0+`). It ships **179 ready-to-run workflow modules** organized into 8 mirrored task categories, uploads multimodal inputs (`image`, `end_image`, `images[]`, `mask`, `video`, `audio`, `ref_audio`, `mesh`), tracks generation progress over WebSocket, splices native `--tiling` and `--lora` nodes dynamically, and saves images, videos, audio tracks, multi-stem audio bundles, 3D meshes, multi-map PBR bundles, and `.txt`/`.srt` transcripts cleanly.
 
 ## Requirements
 
 - Node.js 18 or later
-- A running ComfyUI server (`v0.49.0+` for native `--tiling` seamless tiling) with the models required by the selected workflow
+- A running ComfyUI server (`v0.49.0+` for native `--tiling`, `BlockSparseAttention`, and latest model nodes) with the models required by the selected workflow
 
 By default, the client connects to `http://127.0.0.1:8188`.
 
@@ -15,207 +15,238 @@ By default, the client connects to `http://127.0.0.1:8188`.
 npm install
 ```
 
-## Run a Workflow
-
-Workflows are organized under `workflows/` by task category (`t2i/`, `image_edit/`, `utilities/`) and selected with `--workflow <category>/<name>`:
+## List Available Workflows
 
 ```bash
+npm start -- --list
+```
+
+## Run a Workflow
+
+Workflows are organized under `workflows/` by task category (`t2i/`, `image_edit/`, `video/`, `audio/`, `3d/`, `pbr/`, `utilities/`, `llm/`) and selected with `--workflow <category>/<name>`:
+
+```bash
+# Text-to-Image (with optional repeatable --lora and --tiling)
 npm start -- \
-  --workflow t2i/z_image_turbo \
-  --input input.json \
+  --workflow t2i/ideogram_4_6 \
+  --input prompts.json \
   --width 1024 \
   --height 1024 \
-  --steps 8 \
-  --cfg 1.0 \
-  --image-quality 95
+  --tiling both
+
+# Text-to-Image with drop-in LoRAs (repeatable: filename[:strength])
+npm start -- \
+  --workflow t2i/z_image_turbo \
+  --input prompts.json \
+  --lora z_image_turbo_realism.safetensors:0.7 \
+  --lora z_image_turbo_dejpeg_detailed.safetensors:0.5
+
+# Video Generation (LTX-2.5 I2V, MiniMax H3 / FastH3, Wan 2.2, etc.)
+npm start -- \
+  --workflow video/ltx_2_5_i2v \
+  --input video_jobs.json \
+  --lora minimax_h3_realism_people.safetensors:0.8 \
+  --timeout 3600
+
+# Music, TTS, ASR, SFX, Video-to-Audio & 4-Stem Separation
+npm start -- --workflow audio/music/ace_music_v1_flash --input songs.json
+npm start -- --workflow audio/tts/qwen3_custom_voice --input scripts.json --speaker Ryan
+npm start -- --workflow audio/asr/qwen3 --input recordings.json
+npm start -- --workflow audio/stems/htdemucs --input tracks.json
+
+# Standalone Vision-LLM Captioning / Prompt Engineering (saves .txt)
+npm start -- --workflow llm/qwen3vl_text_gen --input captions.json
+
+# PBR Material Map Extraction (saves <slug>_basecolor.png, _normal.png, _roughness.png, _height.png, _ao.png)
+npm start -- \
+  --workflow pbr/comfy_tatami_i2mat \
+  --input textures.json
+
+# 3D Mesh / Gaussian Splat Generation
+npm start -- \
+  --workflow 3d/pixal3d_trellis2_image_to_3d \
+  --input props.json
 ```
 
 ### Seamless Repeating Textures (`--tiling`)
 
-Pass `--tiling` (or `--tiling both|x|y|none`) to splice ComfyUI `v0.49.0`'s native `SeamlessTiling` and `SeamlessTilingVAE` nodes into any supported `t2i/*` or `image_edit/*` workflow (zero custom nodes required):
+Pass `--tiling` (or `--tiling both|x|y|none`) to splice ComfyUI `v0.49.0`'s native `SeamlessTiling` and `SeamlessTilingVAE` nodes into any `[seamless]`-capable `t2i/*` or `image_edit/*` workflow (zero custom nodes required).
 
-```bash
-# 2D repeating texture (both X and Y axes; bare --tiling equals --tiling both)
-npm start -- \
-  --workflow t2i/flux3_klein_distilled \
-  --input textures.json \
-  --tiling both \
-  --steps 16 \
-  --cfg 1.0
+### Dynamic LoRA Splicing (`--lora`)
 
-# Horizontal-only seamless wrap (trim sheet / horizon)
-npm start -- \
-  --workflow image_edit/qwen_image_2_1_turbo_edit \
-  --input edit_textures.json \
-  --tiling x
+Pass one or more `--lora <filename>[:strength]` flags (default strength `1.0`), or specify a `"loras"` array per JSON record, to splice `LoraLoaderModelOnly` nodes directly after the model loader (`Loader → LoRA(s) → SeamlessTiling → Sampler`):
+
+```json
+[
+  {
+    "name": "cyberpunk-street",
+    "prompt": "Rain-slicked neon alley at night, cinematic 35mm photography",
+    "loras": [
+      "qwen_image_2.1_natural_exposure.safetensors:0.75"
+    ]
+  }
+]
 ```
 
-Requesting `--tiling` on a workflow whose model does not support native seamless tiling fails fast with a list of supported workflows.
-
-Generated files are written to `output/` by default. Existing output files are skipped, so the same batch can be resumed safely after an interruption.
+Generated files are written to `output/` by default. Existing outputs (and completed multi-map bundles) are skipped automatically so interrupted batches resume cleanly.
 
 ## Input Format
 
-Pass a JSON file containing an array of records. Either `name` or `filename` must be provided (or `image` basename is used for image-input workflows).
+Pass a JSON file containing an array of records. Provide `name` or `filename` (otherwise derived from the primary input file basename).
 
 ### Text-to-Image (`t2i/*`)
-
-`prompt` is required. `negative_prompt`, `width`, `height`, `cfg`, `steps`, and `tiling` (`"both"`, `"x"`, `"y"`, `"none"`) are optional per-record overrides:
 
 ```json
 [
   {
     "filename": "cobblestone.png",
-    "prompt": "Seamless tileable texture, flat top-down orthographic view of weathered cobblestone pavement with moss in the crevices, even soft diffused lighting, no vignette",
+    "prompt": "Seamless tileable texture, flat top-down orthographic view of weathered cobblestone pavement with moss",
     "tiling": "both",
-    "cfg": 1.0,
-    "steps": 8
-  },
-  {
-    "name": "Forest trail",
-    "prompt": "A forest trail in the morning mist"
+    "width": 1024,
+    "height": 1024,
+    "steps": 16,
+    "cfg": 1.0
   }
 ]
 ```
 
-When `filename` is omitted, text-to-image and image-edit workflows create a `.jpg` filename from `name` (or input image basename). Use a `.png`, `.jpg`, `.jpeg`, `.webp`, or `.gif` filename to select the output format. JPG and WebP output use `--image-quality`; PNG output is saved directly from ComfyUI.
+### Image Editing & Relighting (`image_edit/*`)
 
-### Image Editing (`image_edit/*`)
-
-Each record requires both `image` (path to a local image file, resolved relative to the input JSON file's directory with a fallback to the current working directory) and `prompt`. `negative_prompt`, `filename`, `name`, `width`, `height`, `steps`, `cfg`, and `tiling` are optional:
+Requires `image` (and optional `images[]` for multi-reference workflows like character swap) + `prompt`:
 
 ```json
 [
   {
-    "image": "photos/brick-wall.jpg",
-    "filename": "brick-wall-seamless.png",
-    "prompt": "Turn this into a clean flat top-down seamless repeating brick texture with even diffused lighting",
-    "tiling": "both"
+    "image": "photos/portrait.jpg",
+    "filename": "portrait-warm-relight.png",
+    "prompt": "Relight with warm golden-hour rim lighting from the right"
   }
 ]
 ```
 
-### Background Removal (`utilities/birefnet*`)
+### Video (`video/*`)
 
-Each record requires `image`. `filename`, `name`, `resolution`, and `expand` are optional:
+- **T2V / World Model:** `prompt` (+ optional `negative_prompt`, `width`, `height`, `frames`, `fps`, `duration`, `steps`, `cfg`, `loras`).
+- **I2V / FLF2V / R2V:** `image` (+ optional `end_image` or `images[]`) + `prompt`.
+- **V2V / Motion Transfer / Inpainting:** `video` (+ optional `image`, `prompt`).
+- **Audio-Driven (S2V / InfiniteTalk):** `image` + `audio` (+ optional `prompt`).
 
 ```json
 [
   {
-    "image": "photos/portrait.jpg"
-  },
-  {
-    "image": "photos/product.png",
-    "filename": "product-cutout.webp",
-    "resolution": 2048,
-    "expand": -1
+    "name": "rooftop-pan",
+    "image": "frames/start.png",
+    "prompt": "Slow cinematic camera push-in as neon reflections shimmer in the rain",
+    "duration": 5,
+    "fps": 24
   }
 ]
 ```
 
-Each input image is uploaded to ComfyUI (`input/comfyui-api-client/`, overwrite enabled). When `filename` and `name` are omitted, `utilities/birefnet*` workflows default to `<input-basename>.png` to preserve RGBA transparency.
+### Audio, TTS, ASR, SFX, Foley & Stem Separation (`audio/*`)
 
-## Available Workflows
+- **Music (`audio/music/*`):** `prompt` (+ optional `lyrics`, `duration`, `audio` for cover).
+- **TTS / Voice Cloning / Voice Design (`audio/tts/*`):** `prompt` (spoken text) + optional `speaker`, `voice` (style/voice design instruction), `language`, `ref_audio` + `ref_text` (for zero-shot cloning).
+- **STT / ASR (`audio/asr/*`):** `audio` (+ optional `language`) → saves `.txt` or `.srt`.
+- **SFX / Ambience (`audio/sfx/*`):** `prompt` (+ optional `duration`, `steps`, `cfg`, `negative_prompt`).
+- **Video-to-Audio Foley (`audio/v2a/*`):** `video` + optional `prompt`, `duration`, `steps`, `cfg`.
+- **4-Stem Separation (`audio/stems/htdemucs`):** `audio` → saves `<slug>_bass.flac`, `<slug>_drums.flac`, `<slug>_other.flac`, `<slug>_vocals.flac`.
 
-Workflows marked with **`[seamless]`** natively support `--tiling both|x|y|none` via ComfyUI `v0.49.0`'s built-in `SeamlessTiling` + `SeamlessTilingVAE` nodes.
+### Vision-LLM & Text Generation (`llm/*`)
 
-### Text-to-Image (`workflows/t2i/`)
+- `prompt` + optional `image` (`llm/qwen3vl_text_gen`, `llm/qwen3_5_text_gen`, `llm/gemma4_text_gen`), optional `audio` (`llm/gemma4_text_gen`), `system_prompt`, `max_tokens` → saves `.txt`.
 
-- `t2i/anima_base_v1` (Anima-Base 1.0 `bf16`)
-- `t2i/anima_turbo_v1` (Anima-Base 1.0 + Turbo LoRA v0.2)
-- `t2i/boogu_image_0_1_turbo` (Boogu-Image 0.1 Turbo `int8_convrot`)
-- `t2i/ernie_image` (ERNIE-Image Base `bf16`)
-- `t2i/ernie_image_turbo` (ERNIE-Image Turbo 8-Step `bf16`)
-- `t2i/fibo2_dev` (Bria Fibo 2.0 Dev `int8_convrot`)
-- `t2i/fibo2_turbo` (Bria Fibo 2.0 + 4-Step Turbo LoRA `int8_convrot`)
-- `t2i/flux1_dev` (FLUX.1 Dev) **`[seamless]`**
-- `t2i/flux1_schnell` (FLUX.1 Schnell 4-Step) **`[seamless]`**
-- `t2i/flux2_dev` (FLUX.2 Dev Base) **`[seamless]`**
-- `t2i/flux2_dev_turbo` (FLUX.2 Dev + Flux2TurboComfyv2 LoRA) **`[seamless]`**
-- `t2i/flux2_klein_4b` (FLUX.2 Klein 4B Distilled) **`[seamless]`**
-- `t2i/flux2_klein_4b_base` (FLUX.2 Klein 4B Base) **`[seamless]`**
-- `t2i/flux2_klein_9b` (FLUX.2 Klein 9B Distilled) **`[seamless]`**
-- `t2i/flux2_klein_9b_base` (FLUX.2 Klein 9B Base) **`[seamless]`**
-- `t2i/flux3_klein` (FLUX.3 Image Klein Base `int8_convrot`) **`[seamless]`**
-- `t2i/flux3_klein_distilled` (FLUX.3 Image Klein Distilled `int8_convrot`) **`[seamless]`**
-- `t2i/hidream_o1` (HiDream-O1-Image Full)
-- `t2i/hidream_o1_dev` (HiDream-O1-Image Dev `fp8_scaled`)
-- `t2i/ideogram4` (Ideogram 4.0 `int8_convrot`) **`[seamless]`**
-- `t2i/krea2_turbo` (Krea 2 Turbo `int8_convrot`) **`[seamless]`**
-- `t2i/lens` (Lens Base `bf16`)
-- `t2i/lens_turbo` (Lens Turbo 4-Step `bf16`)
-- `t2i/longcat_image` (LongCat-Image `bf16`) **`[seamless]`**
-- `t2i/mage_flow` (Mage-Flow Base `int8_convrot`)
-- `t2i/mage_flow_turbo` (Mage-Flow Turbo `int8_convrot`)
-- `t2i/ming_image_0_1_design` (Ming-Image-0.1-Design `int8_convrot`)
-- `t2i/moss_image` (MOSS-Image SFT `int8_convrot`) **`[seamless]`**
-- `t2i/moss_image_8steps_dmd` (MOSS-Image SFT + 8-Steps DMD LoRA) **`[seamless]`**
-- `t2i/qwen_image_2_1` (Qwen-Image-2.1 Base `int8_convrot`) **`[seamless]`**
-- `t2i/qwen_image_2_1_turbo` (Qwen-Image-2.1 Turbo 4-Step `int8_convrot`) **`[seamless]`**
-- `t2i/qwen_image_2512` (Qwen-Image-2512 Base) **`[seamless]`**
-- `t2i/qwen_image_2512_lightning` (Qwen-Image-2512 + 4-Step Lightning LoRA) **`[seamless]`**
-- `t2i/sd3_5_large_distilled` (Stable Diffusion 3.5 Large)
-- `t2i/sensenova_u1_5` (SenseNova-U1.5-8B-MoT `int8_convrot`)
-- `t2i/sensenova_u1_5_turbo` (SenseNova-U1.5-8B-MoT + 8-Step LoRA `int8_convrot`)
-- `t2i/z_image` (Z-Image Base `int8_convrot`) **`[seamless]`**
-- `t2i/z_image_turbo` (Z-Image-Turbo `int8_convrot`) **`[seamless]`**
+### 3D & PBR (`3d/*`, `pbr/*`)
 
-### Image Editing & Style Reference (`workflows/image_edit/`)
+- **Image-to-3D / Splat / Tatami `i2mat`:** `image` (or `images[]` for multi-view).
+- **Mesh Refinement / Texturing (`direct3d_v3_1_1`, `ultratex_texture_3d`):** `mesh` (`.glb`/`.obj`, uploaded to ComfyUI `input/3d/comfyui-api-client/`) + `image`.
+- **Video-to-3D (`sam3d_body_video_to_mesh`):** `video`.
+- **Tatami `t2mat`:** `prompt` (outputs `<slug>_texture_image.png`, `<slug>_basecolor.png`, `<slug>_normal.png`, `<slug>_roughness.png`, `<slug>_height.png`, `<slug>_ao.png`).
 
-All 15 single-image edit workflows support both normal editing and seamless tiling via `--tiling`:
+### Utilities (`utilities/*`)
 
-- `image_edit/firered_image_edit_1_1` (FireRed-Image-Edit 1.1 + 8-Step Lightning LoRA) **`[seamless]`**
-- `image_edit/flux2_dev_edit` (FLUX.2 Dev Base Image Edit) **`[seamless]`**
-- `image_edit/flux2_dev_turbo_edit` (FLUX.2 Dev + Turbo v2 LoRA Image Edit) **`[seamless]`**
-- `image_edit/flux2_klein_4b_base_edit` (FLUX.2 Klein 4B Base Image Edit) **`[seamless]`**
-- `image_edit/flux2_klein_4b_edit` (FLUX.2 Klein 4B Distilled Image Edit) **`[seamless]`**
-- `image_edit/flux2_klein_9b_base_edit` (FLUX.2 Klein 9B Base Image Edit) **`[seamless]`**
-- `image_edit/flux2_klein_9b_edit` (FLUX.2 Klein 9B Distilled Image Edit) **`[seamless]`**
-- `image_edit/flux3_klein_distilled_edit` (FLUX.3 Image Klein Distilled Edit `int8_convrot`) **`[seamless]`**
-- `image_edit/flux3_klein_edit` (FLUX.3 Image Klein Base Edit `int8_convrot`) **`[seamless]`**
-- `image_edit/krea2_turbo_style_ref` (Krea 2 Turbo + Style Reference LoRA) **`[seamless]`**
-- `image_edit/longcat_image_edit` (LongCat-Image Edit `bf16`) **`[seamless]`**
-- `image_edit/moss_image_edit` (MOSS-Image SFT + Edit LoRA `int8_convrot`) **`[seamless]`**
-- `image_edit/qwen_image_2_1_edit` (Qwen-Image-2.1 Base Edit `int8_convrot`) **`[seamless]`**
-- `image_edit/qwen_image_2_1_turbo_edit` (Qwen-Image-2.1 Turbo 4-Step Edit `int8_convrot`) **`[seamless]`**
-- `image_edit/qwen_image_edit_2511` (Qwen-Image-Edit-2511 + 4-Step Lightning LoRA `int8_convrot`) **`[seamless]`**
+- **Image Upscaling (`seedvr2_*`, `kandinsky_imagesr_2_0`, `pid_latent_upscale`):** `image` (+ optional `scale`, `creativity`, `resolution`).
+- **Video Upscaling & Interpolation (`relayvsr_*`, `seedvr2_3b_video_upscale`, `film_frame_interpolation`):** `video` (+ optional `multiplier`).
+- **Background Removal (`birefnet*`, `rmbg3_remove_background`):** `image` (+ optional `resolution`, `expand`).
+- **Segmentation (`sam3_*`, `wevisone_vl_image_segment`):** `image` or `video` + `prompt`.
+- **Depth / Normal / Albedo / Pose / Layers:** `image` or `video`.
 
-### Utilities — Background Removal (`workflows/utilities/`)
-
-- `utilities/birefnet` (BiRefNet v1 General, 1024px — MIT)
-- `utilities/birefnet_hr` (BiRefNet v1 HR, 2048px — MIT)
-- `utilities/birefnet_hr_matting` (BiRefNet v1 HR-Matting, 2048px — MIT)
-- `utilities/birefnet_v2` (BiRefNet v2 DIS5K `bf16`, 1024px — `dinov3-license`)
-- `utilities/birefnet_v2_lite` (BiRefNet v2 Lite DIS5K `bf16`, 1024px — `dinov3-license`)
-- `utilities/birefnet_v2_hrsod` (BiRefNet v2 HRSOD `bf16`, 2048px — `dinov3-license`)
-
-Each workflow has a matching `.json` template alongside its `.js` module in `workflows/<category>/`. Ensure its model dependencies are installed in your ComfyUI instance before running it.
-
-## Options
+## CLI Options
 
 | Option | Default | Description |
 | --- | --- | --- |
-| `--workflow <category/name>` | Required | Workflow module path under `workflows/`, without `.js` (e.g., `t2i/z_image_turbo`, `image_edit/qwen_image_2_1_turbo_edit`, `utilities/birefnet`). |
-| `--input <file>` | Required | JSON array of prompt/edit/image records. |
-| `--tiling [both\|x\|y\|none]` | `none` | Native ComfyUI `v0.49.0` seamless tiling mode (bare `--tiling` = `both`). Can be overridden per record with `"tiling"`. Fails fast if the selected workflow does not support native seamless tiling. |
-| `--api <url>` | `http://127.0.0.1:8188` | ComfyUI HTTP endpoint. Overrides `COMFY_URL`. |
-| `--api-key <key>` | `COMFY_API_KEY` | Bearer token sent to the ComfyUI HTTP and WebSocket APIs. |
-| `--output <directory>` | `output/` | Directory for generated images. |
-| `--width <number>` | `1024` | Generated image width. |
-| `--height <number>` | `1024` | Generated image height. |
-| `--steps <number>` | Workflow default or `30` | Default sampling steps; individual records can override it. |
-| `--cfg <number>` | Workflow default or `4.0` | Default CFG / guidance scale; individual records can override it. |
-| `--resolution <number>` | Workflow default (`1024` / `2048`) | Background-removal inference resolution (multiple of 32 in `256..4096`); individual records can override it. |
-| `--expand <number>` | `0` | Mask grow (`+`) / shrink (`-`) in pixels for background-removal workflows; individual records can override it. |
-| `--image-quality <number>` | `95` | JPG and WebP quality. |
+| `--workflow <category/name>` | Required | Workflow path under `workflows/` without `.js` (e.g., `t2i/ideogram_4_6`, `video/ltx_2_5_i2v`, `pbr/comfy_tatami_i2mat`). |
+| `--input <file>` | Required | JSON array of job records. |
+| `--list` | — | Print all available workflows grouped by category and exit. |
+| `--api <url>` | `http://127.0.0.1:8188` | ComfyUI HTTP endpoint (overrides `COMFY_URL`). |
+| `--api-key <key>` | `COMFY_API_KEY` | Bearer token for HTTP and WebSocket APIs. |
+| `--output <directory>` | `output/` | Output directory for generated artifacts. |
+| `--tiling [both\|x\|y\|none]` | `none` | Native ComfyUI `v0.49.0` seamless tiling mode (`--tiling` = `both`). Overridable per record. |
+| `--lora <file>[:strength]` | — | Repeatable LoRA splicer (default strength `1.0`). Overridable per record via `"loras"`. |
+| `--width <number>` | Workflow default / `1024` | Output width. |
+| `--height <number>` | Workflow default / `1024` | Output height. |
+| `--steps <number>` | Workflow default / `30` | Sampling steps. |
+| `--cfg <number>` | Workflow default / `4.0` | CFG / guidance scale. |
+| `--seed <number>` | Random | Fixed base seed. |
+| `--frames <number>` | Workflow default | Frame count for video workflows. |
+| `--fps <number>` | Workflow default | Frame rate for video workflows. |
+| `--duration <seconds>` | Workflow default | Duration in seconds (LTX-2.5 / audio models). |
+| `--lyrics <text>` | Workflow default | Lyrics for music/song models. |
+| `--language <lang>` | Workflow default | Language for TTS / ASR workflows (e.g., `English`, `Auto`). |
+| `--speaker <name>` | Workflow default | Preset speaker / narrator voice for TTS workflows. |
+| `--voice <desc>` | Workflow default | Voice design / emotion / style instruction for TTS workflows. |
+| `--ref-text <text>` | Workflow default | Reference transcript paired with `ref_audio` for voice cloning. |
+| `--system-prompt <text>` | Workflow default | System prompt for `llm/*` Vision-LLM workflows. |
+| `--max-tokens <number>` | `512` | Maximum generated tokens for `llm/*` workflows. |
+| `--scale <float>` | Workflow default | Upscale factor (`kandinsky_imagesr_2_0`, etc.). |
+| `--creativity <float>` | Workflow default | Detail creativity (`kandinsky_imagesr_2_0`, `0.0–8.0`). |
+| `--multiplier <int>` | Workflow default | Frame interpolation multiplier (`film_frame_interpolation`). |
+| `--resolution <number>` | Workflow default | Processing resolution (background removal / upscalers). |
+| `--expand <number>` | `0` | Mask grow/shrink in pixels for BiRefNet workflows. |
+| `--image-quality <number>` | `95` | JPG / WebP quality for raster image outputs. |
+| `--timeout <seconds>` | `3600` (video/3D/PBR) / `600` (other) | Per-job WebSocket completion timeout. |
 
-## Remote ComfyUI Example
+## Available Workflows (179 Total)
 
-```bash
-COMFY_URL="https://comfy.example.com" \
-COMFY_API_KEY="your-api-token" \
-npm start -- --workflow t2i/z_image_turbo --input prompts.json --tiling both --output generated
-```
+### Text-to-Image (`workflows/t2i/` — 42)
+- **Nov–Dec 2026 Flagships & Pixel-Space:** `t2i/ideogram_4_6` **`[seamless]`**, `t2i/ming_image_0_2_design`, `t2i/sensenova_u1_6`, `t2i/minimax_h3_image` **`[seamless]`**, `t2i/p_h3_image` **`[seamless]`**, `t2i/minimax_h3_t2i` **`[seamless]`**, `t2i/iris_3b`, `t2i/iris_3b_turbo`
+- **FLUX Family:** `t2i/flux3_klein` **`[seamless]`**, `t2i/flux3_klein_distilled` **`[seamless]`**, `t2i/flux2_dev` **`[seamless]`**, `t2i/flux2_dev_turbo` **`[seamless]`**, `t2i/flux2_klein_9b` **`[seamless]`**, `t2i/flux2_klein_9b_base` **`[seamless]`**, `t2i/flux2_klein_4b` **`[seamless]`**, `t2i/flux2_klein_4b_base` **`[seamless]`**, `t2i/flux1_dev` **`[seamless]`**, `t2i/flux1_schnell` **`[seamless]`**
+- **Qwen & Z-Image:** `t2i/qwen_image_2_1` **`[seamless]`**, `t2i/qwen_image_2_1_turbo` **`[seamless]`**, `t2i/qwen_image_2512` **`[seamless]`**, `t2i/qwen_image_2512_lightning` **`[seamless]`**, `t2i/z_image` **`[seamless]`**, `t2i/z_image_turbo` **`[seamless]`**
+- **Design, Aesthetic & Classic:** `t2i/moss_image` **`[seamless]`**, `t2i/moss_image_8steps_dmd` **`[seamless]`**, `t2i/krea2_turbo` **`[seamless]`**, `t2i/longcat_image` **`[seamless]`**, `t2i/fibo2_dev`, `t2i/fibo2_turbo`, `t2i/ernie_image`, `t2i/ernie_image_turbo`, `t2i/hidream_o1`, `t2i/hidream_o1_dev`, `t2i/mage_flow`, `t2i/mage_flow_turbo`, `t2i/lens`, `t2i/lens_turbo`, `t2i/boogu_image_0_1_turbo`, `t2i/anima_base_v1`, `t2i/anima_turbo_v1`, `t2i/sd3_5_large_distilled`
+
+### Image Editing, Relighting & Multi-Angle (`workflows/image_edit/` — 29)
+- **Nov–Dec 2026 Flagships:** `image_edit/ideogram_4_6_edit` **`[seamless]`**, `image_edit/ming_image_0_2_design_edit`, `image_edit/sensenova_u1_6_edit`, `image_edit/minimax_h3_image_edit` **`[seamless]`**, `image_edit/minimax_h3_image_character_swap`, `image_edit/p_h3_image_edit` **`[seamless]`**, `image_edit/bernini_r_image_edit`
+- **Dedicated Structural LoRA Workflows:** `image_edit/qwen_image_2_1_multi_angle`, `image_edit/qwen_image_2_1_next_scene`, `image_edit/flux3_klein_angles`, `image_edit/flux3_klein_true_relight`, `image_edit/qwen_image_edit_2509_relight`, `image_edit/qwen_image_edit_2509_light_migration`, `image_edit/qwen_image_edit_2509_image_to_real`
+- **Established Editors:** `image_edit/flux3_klein_edit` **`[seamless]`**, `image_edit/flux3_klein_distilled_edit` **`[seamless]`**, `image_edit/qwen_image_2_1_edit` **`[seamless]`**, `image_edit/qwen_image_2_1_turbo_edit` **`[seamless]`**, `image_edit/qwen_image_edit_2511` **`[seamless]`**, `image_edit/firered_image_edit_1_1` **`[seamless]`**, `image_edit/flux2_dev_edit` **`[seamless]`**, `image_edit/flux2_dev_turbo_edit` **`[seamless]`**, `image_edit/flux2_klein_9b_edit` **`[seamless]`**, `image_edit/flux2_klein_9b_base_edit` **`[seamless]`**, `image_edit/flux2_klein_4b_edit` **`[seamless]`**, `image_edit/flux2_klein_4b_base_edit` **`[seamless]`**, `image_edit/krea2_turbo_style_ref` **`[seamless]`**, `image_edit/longcat_image_edit` **`[seamless]`**, `image_edit/moss_image_edit` **`[seamless]`**
+
+### Video Generation & Editing (`workflows/video/` — 40)
+- **LTX-2.5 22B (Distilled, Dev, Temporal 2× FPS & 6 Official IC-LoRA VFX):** `video/ltx_2_5_t2v`, `video/ltx_2_5_i2v`, `video/ltx_2_5_flf2v`, `video/ltx_2_5_dev_t2v`, `video/ltx_2_5_dev_i2v`, `video/ltx_2_5_dev_flf2v`, `video/ltx_2_5_temporal_upscale_t2v`, `video/ltx_2_5_ic_lora_ingredients`, `video/ltx_2_5_ic_lora_layout_to_render`, `video/ltx_2_5_ic_lora_refine_details`, `video/ltx_2_5_ic_lora_clean_plate`, `video/ltx_2_5_ic_lora_alpha_gen`, `video/ltx_2_5_ic_lora_colorization`
+- **MiniMax H3 / FastH3 / Pika H3 Flex (Native Audio+Video):** `video/minimax_h3_t2v`, `video/minimax_h3_i2v`, `video/minimax_h3_r2v`, `video/minimax_h3_i2v_continuation`, `video/minimax_h3_multiframe_ref`, `video/minimax_h3_fun_controlnet`, `video/fasth3_t2v`, `video/fasth3_i2v`, `video/fasth3_omniref_r2v`, `video/pika_h3_flex_t2v`, `video/pika_h3_flex_fl2va`, `video/pika_h3_flex_ref2va`
+- **World Model, Hunyuan, Kandinsky & Wan General:** `video/fastpan2_world_model`, `video/hunyuan_video_1_5_720p_t2v`, `video/hunyuan_video_1_5_720p_i2v`, `video/kandinsky5_lite_t2v`, `video/kandinsky5_lite_i2v`, `video/wan_2_2_5b_ti2v`, `video/wan_2_2_14b_distilled_t2v`, `video/wan_2_2_14b_distilled_i2v`, `video/wan_2_2_14b_distilled_flf2v`
+- **Specialty Video (Motion Transfer, Character Swap, Video Edit, Inpaint, Audio-Driven):** `video/wan_animate_2_distilled`, `video/scail_2_character_replacement`, `video/bernini_r_video_edit`, `video/void_video_inpainting`, `video/infinitetalk_audio_dubbing`, `video/wan_2_2_14b_s2v`
+
+### Audio: Music, TTS, ASR, SFX, Foley & Stem Separation (`workflows/audio/` — 24)
+- **Music Generation (`audio/music/` — 7):** `audio/music/ace_music_v1_flash`, `audio/music/yue2_text_to_music`, `audio/music/yue2_music_cover`, `audio/music/minimax_music_3`, `audio/music/stable_audio_3_medium`, `audio/music/ace_step_1_5_xl_turbo`, `audio/music/ace_step_1_5_xl_sft`
+- **TTS, Voice Cloning & Voice Design (`audio/tts/` — 9):** `audio/tts/qwen3_custom_voice`, `audio/tts/qwen3_voice_clone`, `audio/tts/qwen3_voice_design`, `audio/tts/chatterbox_23lang`, `audio/tts/indextts_2_5`, `audio/tts/f5_v1`, `audio/tts/omnivoice`, `audio/tts/voxcpm2`, `audio/tts/fish_audio_s2_pro`
+- **STT / ASR Transcription (`audio/asr/` — 3):** `audio/asr/qwen3`, `audio/asr/granite_speech`, `audio/asr/whisper_large_v3_turbo`
+- **SFX & Ambience (`audio/sfx/` — 2):** `audio/sfx/moss_soundeffect_v2`, `audio/sfx/tangoflux`
+- **Video-to-Audio Foley (`audio/v2a/` — 2):** `audio/v2a/mmaudio_44k`, `audio/v2a/hunyuanvideo_foley`
+- **Stem Separation (`audio/stems/` — 1):** `audio/stems/htdemucs`
+
+### 3D Meshes & Gaussian Splats (`workflows/3d/` — 10)
+- `3d/pixal3d_trellis2_image_to_3d`, `3d/pixal3d_multiview_to_3d`, `3d/direct3d_v3_1_1`, `3d/ultratex_texture_3d`, `3d/idol_image_to_splat`, `3d/triposplat_image_to_splat`, `3d/sam3d_body_video_to_mesh`, `3d/moge_perspective_to_mesh`, `3d/moge_panorama_to_mesh`, `3d/hunyuan3d_2_1_image_to_3d`
+
+### PBR Materials (`workflows/pbr/` — 2)
+- `pbr/comfy_tatami_i2mat`, `pbr/comfy_tatami_t2mat`
+
+### Utilities & Vision (`workflows/utilities/` — 28)
+- **Super-Resolution, Restoration & Face Detailing:** `utilities/seedvr2_7b_image_upscale`, `utilities/seedvr2_3b_image_upscale`, `utilities/seedvr2_3b_video_upscale`, `utilities/relayvsr_2x_video_upscale`, `utilities/relayvsr_4x_video_upscale`, `utilities/kandinsky_imagesr_2_0`, `utilities/pid_latent_upscale`, `utilities/iris_3b_upscale_4x`, `utilities/face_detailer`
+- **Frame Interpolation:** `utilities/film_frame_interpolation`
+- **Background Removal:** `utilities/birefnet`, `utilities/birefnet_hr`, `utilities/birefnet_hr_matting`, `utilities/birefnet_v2`, `utilities/birefnet_v2_lite`, `utilities/birefnet_v2_hrsod`, `utilities/rmbg3_remove_background`
+- **Segmentation, Geometry, Pose & Decomposition:** `utilities/sam3_image_segment`, `utilities/sam3_video_segment`, `utilities/wevisone_vl_image_segment`, `utilities/moge3_geometry_estimation`, `utilities/iris_3b_depth`, `utilities/sdpose_image_pose`, `utilities/sdpose_video_pose`, `utilities/marigold_v2_depth`, `utilities/marigold_v2_normal`, `utilities/marigold_v2_albedo`, `utilities/qwen_image_layered`
+
+### Vision-LLM & Text Generation (`workflows/llm/` — 4)
+- `llm/qwen3vl_text_gen`, `llm/gemma4_text_gen`, `llm/qwen3_5_text_gen`, `llm/qwen3_text_gen`
 
 ## License
 

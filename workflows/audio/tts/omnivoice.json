@@ -1,0 +1,54 @@
+{
+  "1": {
+    "class_type": "OmniVoiceEngineNode",
+    "inputs": {
+      "model_variant": "OmniVoice",
+      "device": "auto",
+      "language": "Auto",
+      "num_step": 32,
+      "guidance_scale": 2.0,
+      "t_shift": 0.1,
+      "speed": 1.0,
+      "duration": 0.0,
+      "dtype": "auto",
+      "instruct": "",
+      "layer_penalty_factor": 5.0,
+      "position_temperature": 5.0,
+      "class_temperature": 0.0,
+      "denoise": true,
+      "preprocess_prompt": true,
+      "postprocess_output": true,
+      "audio_chunk_duration": 15.0,
+      "audio_chunk_threshold": 30.0,
+      "mode": "Text to Speech"
+    }
+  },
+  "2": {
+    "class_type": "UnifiedTTSTextNode",
+    "inputs": {
+      "TTS_engine": [
+        "1",
+        0
+      ],
+      "text": "Welcome to the local ComfyUI audio studio. Every voice, sound effect, and transcript runs completely offline on your GPU.",
+      "narrator_voice": "none",
+      "seed": 42,
+      "enable_chunking": true,
+      "max_chars_per_chunk": 400,
+      "chunk_combination_method": "auto",
+      "silence_between_chunks_ms": 100,
+      "enable_audio_cache": true,
+      "batch_size": 0
+    }
+  },
+  "3": {
+    "class_type": "SaveAudio",
+    "inputs": {
+      "audio": [
+        "2",
+        0
+      ],
+      "filename_prefix": "audio/omnivoice"
+    }
+  }
+}

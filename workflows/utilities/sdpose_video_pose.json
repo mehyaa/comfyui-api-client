@@ -1,0 +1,233 @@
+{
+  "675:671": {
+    "inputs": {
+      "batch_size": 16,
+      "model": [
+        "675:673",
+        0
+      ],
+      "vae": [
+        "675:673",
+        2
+      ],
+      "image": [
+        "675:674",
+        0
+      ],
+      "bboxes": [
+        "675:678",
+        0
+      ]
+    },
+    "class_type": "SDPoseKeypointExtractor",
+    "_meta": {
+      "title": "SDPoseKeypointExtractor"
+    }
+  },
+  "675:674": {
+    "inputs": {
+      "resize_type": "scale longer dimension",
+      "resize_type.longer_size": [
+        "688",
+        0
+      ],
+      "scale_method": "lanczos",
+      "input": [
+        "675:692",
+        0
+      ]
+    },
+    "class_type": "ResizeImageMaskNode",
+    "_meta": {
+      "title": "ResizeImageMaskNode"
+    }
+  },
+  "675:672": {
+    "inputs": {
+      "draw_body": true,
+      "draw_hands": true,
+      "draw_face": true,
+      "draw_feet": true,
+      "stick_width": 4,
+      "face_point_size": 2,
+      "score_threshold": 0.5,
+      "draw_head": true,
+      "keypoints": [
+        "675:671",
+        0
+      ]
+    },
+    "class_type": "SDPoseDrawKeypoints",
+    "_meta": {
+      "title": "SDPoseDrawKeypoints"
+    }
+  },
+  "675:673": {
+    "inputs": {
+      "ckpt_name": "sdpose_wholebody_fp16.safetensors"
+    },
+    "class_type": "CheckpointLoaderSimple",
+    "_meta": {
+      "title": "CheckpointLoaderSimple"
+    }
+  },
+  "675:677": {
+    "inputs": {
+      "unet_name": "rt_detr_v4-x-hgnet_fp16.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "UNETLoader"
+    }
+  },
+  "675:678": {
+    "inputs": {
+      "threshold": 0.5,
+      "class_name": "person",
+      "max_detections": 2,
+      "model": [
+        "675:677",
+        0
+      ],
+      "image": [
+        "675:674",
+        0
+      ]
+    },
+    "class_type": "RTDETR_detect",
+    "_meta": {
+      "title": "RTDETR_detect"
+    }
+  },
+  "675:692": {
+    "inputs": {
+      "video": [
+        "694",
+        0
+      ]
+    },
+    "class_type": "GetVideoComponents",
+    "_meta": {
+      "title": "GetVideoComponents"
+    }
+  },
+  "682": {
+    "inputs": {
+      "bboxes": [
+        "675:678",
+        0
+      ],
+      "image": [
+        "687",
+        0
+      ]
+    },
+    "class_type": "DrawBBoxes",
+    "_meta": {
+      "title": "DrawBBoxes"
+    }
+  },
+  "687": {
+    "inputs": {
+      "resize_type": "scale longer dimension",
+      "resize_type.longer_size": [
+        "688",
+        0
+      ],
+      "scale_method": "lanczos",
+      "input": [
+        "698",
+        0
+      ]
+    },
+    "class_type": "ResizeImageMaskNode",
+    "_meta": {
+      "title": "ResizeImageMaskNode"
+    }
+  },
+  "688": {
+    "inputs": {
+      "value": 1024
+    },
+    "class_type": "PrimitiveInt",
+    "_meta": {
+      "title": "PrimitiveInt"
+    }
+  },
+  "690": {
+    "inputs": {
+      "blend_factor": 0.5,
+      "blend_mode": "normal",
+      "image1": [
+        "682",
+        0
+      ],
+      "image2": [
+        "675:672",
+        0
+      ]
+    },
+    "class_type": "ImageBlend",
+    "_meta": {
+      "title": "ImageBlend"
+    }
+  },
+  "694": {
+    "inputs": {
+      "file": "man_playing_violin.mp4"
+    },
+    "class_type": "LoadVideo",
+    "_meta": {
+      "title": "LoadVideo"
+    }
+  },
+  "695": {
+    "inputs": {
+      "fps": [
+        "675:692",
+        2
+      ],
+      "bit_depth": 8,
+      "images": [
+        "690",
+        0
+      ],
+      "audio": [
+        "675:692",
+        1
+      ]
+    },
+    "class_type": "CreateVideo",
+    "_meta": {
+      "title": "CreateVideo"
+    }
+  },
+  "697": {
+    "inputs": {
+      "filename_prefix": "video/ComfyUI",
+      "format": "auto",
+      "format.codec": "auto",
+      "video": [
+        "695",
+        0
+      ]
+    },
+    "class_type": "SaveVideo",
+    "_meta": {
+      "title": "SaveVideo"
+    }
+  },
+  "698": {
+    "inputs": {
+      "video": [
+        "694",
+        0
+      ]
+    },
+    "class_type": "GetVideoComponents",
+    "_meta": {
+      "title": "GetVideoComponents"
+    }
+  }
+}

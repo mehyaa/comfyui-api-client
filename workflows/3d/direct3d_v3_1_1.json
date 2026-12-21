@@ -1,0 +1,274 @@
+{
+  "1": {
+    "inputs": {
+      "image": "example.png"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "Front View Image"
+    }
+  },
+  "2": {
+    "inputs": {
+      "bg_removal_name": "birefnet.safetensors"
+    },
+    "class_type": "LoadBackgroundRemovalModel",
+    "_meta": {
+      "title": "LoadBackgroundRemovalModel"
+    }
+  },
+  "3": {
+    "inputs": {
+      "resolution": 1024,
+      "bg_removal_model": [
+        "2",
+        0
+      ],
+      "image": [
+        "1",
+        0
+      ]
+    },
+    "class_type": "RemoveBackground",
+    "_meta": {
+      "title": "RemoveBackground"
+    }
+  },
+  "4": {
+    "inputs": {
+      "model_file": "none",
+      "viewport_state": {},
+      "width": 1024,
+      "height": 1024
+    },
+    "class_type": "Load3DAdvanced",
+    "_meta": {
+      "title": "Coarse Input Mesh"
+    }
+  },
+  "5": {
+    "inputs": {
+      "model_3d": [
+        "4",
+        0
+      ]
+    },
+    "class_type": "Get3DComponents",
+    "_meta": {
+      "title": "Get3DComponents"
+    }
+  },
+  "6": {
+    "inputs": {
+      "clip_name": "dino_v3_vit_h_bf16.safetensors"
+    },
+    "class_type": "CLIPVisionLoader",
+    "_meta": {
+      "title": "CLIPVisionLoader"
+    }
+  },
+  "7": {
+    "inputs": {
+      "resolution": "512",
+      "clip_vision": [
+        "6",
+        0
+      ],
+      "mesh": [
+        "5",
+        0
+      ],
+      "front_image": [
+        "3",
+        0
+      ],
+      "front_mask": [
+        "3",
+        1
+      ]
+    },
+    "class_type": "Direct3DV3Conditioning",
+    "_meta": {
+      "title": "Direct3DV3Conditioning"
+    }
+  },
+  "8": {
+    "inputs": {
+      "unet_name": "direct3d_v3_1.1_512_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "Direct3D-V3-1.1 512"
+    }
+  },
+  "9": {
+    "inputs": {
+      "seed": 42,
+      "steps": 25,
+      "cfg": 5.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 0.85,
+      "model": [
+        "8",
+        0
+      ],
+      "positive": [
+        "7",
+        0
+      ],
+      "negative": [
+        "7",
+        1
+      ],
+      "latent_image": [
+        "7",
+        2
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "Stage 1 (512)"
+    }
+  },
+  "10": {
+    "inputs": {
+      "resolution": "1024",
+      "positive": [
+        "7",
+        0
+      ],
+      "samples": [
+        "9",
+        0
+      ]
+    },
+    "class_type": "Direct3DV3UpsampleStage",
+    "_meta": {
+      "title": "Upsample to 1024"
+    }
+  },
+  "11": {
+    "inputs": {
+      "unet_name": "direct3d_v3_1.1_1024_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "Direct3D-V3-1.1 1024"
+    }
+  },
+  "12": {
+    "inputs": {
+      "seed": 42,
+      "steps": 20,
+      "cfg": 5.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 0.7,
+      "model": [
+        "11",
+        0
+      ],
+      "positive": [
+        "10",
+        0
+      ],
+      "negative": [
+        "10",
+        1
+      ],
+      "latent_image": [
+        "10",
+        2
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "Stage 2 (1024)"
+    }
+  },
+  "13": {
+    "inputs": {
+      "resolution": "1536",
+      "positive": [
+        "10",
+        0
+      ],
+      "samples": [
+        "12",
+        0
+      ]
+    },
+    "class_type": "Direct3DV3UpsampleStage",
+    "_meta": {
+      "title": "Upsample to 1536"
+    }
+  },
+  "14": {
+    "inputs": {
+      "unet_name": "direct3d_v3_1.1_1536_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "Direct3D-V3-1.1 1536"
+    }
+  },
+  "15": {
+    "inputs": {
+      "seed": 42,
+      "steps": 15,
+      "cfg": 5.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 0.5,
+      "model": [
+        "14",
+        0
+      ],
+      "positive": [
+        "13",
+        0
+      ],
+      "negative": [
+        "13",
+        1
+      ],
+      "latent_image": [
+        "13",
+        2
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "Stage 3 (1536)"
+    }
+  },
+  "16": {
+    "inputs": {
+      "samples": [
+        "15",
+        0
+      ]
+    },
+    "class_type": "Direct3DV3Decode",
+    "_meta": {
+      "title": "Direct3DV3Decode"
+    }
+  },
+  "17": {
+    "inputs": {
+      "filename_prefix": "3d/direct3d_v3_1_1",
+      "mesh": [
+        "16",
+        0
+      ]
+    },
+    "class_type": "SaveGLB",
+    "_meta": {
+      "title": "SaveGLB"
+    }
+  }
+}

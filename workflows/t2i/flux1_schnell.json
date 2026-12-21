@@ -1,32 +1,16 @@
 {
   "1": {
     "inputs": {
-      "unet_name": "flux1-schnell.safetensors",
-      "weight_dtype": "default"
+      "ckpt_name": "flux1-schnell-fp8.safetensors"
     },
-    "class_type": "UNETLoader"
-  },
-  "2": {
-    "inputs": {
-      "clip_name1": "clip_l.safetensors",
-      "clip_name2": "t5xxl_fp8_e4m3fn_scaled.safetensors",
-      "type": "flux",
-      "device": "default"
-    },
-    "class_type": "DualCLIPLoader"
-  },
-  "3": {
-    "inputs": {
-      "vae_name": "ae.safetensors"
-    },
-    "class_type": "VAELoader"
+    "class_type": "CheckpointLoaderSimple"
   },
   "6": {
     "inputs": {
       "text": "",
       "clip": [
-        "2",
-        0
+        "1",
+        1
       ]
     },
     "class_type": "CLIPTextEncode"
@@ -82,8 +66,8 @@
         0
       ],
       "vae": [
-        "3",
-        0
+        "1",
+        2
       ]
     },
     "class_type": "VAEDecode"

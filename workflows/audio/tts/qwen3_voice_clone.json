@@ -1,0 +1,79 @@
+{
+  "1": {
+    "class_type": "Qwen3TTSEngineNode",
+    "inputs": {
+      "model_variant": "TTS - Base 1.7B (Voice Clone)",
+      "device": "auto",
+      "voice_preset": "None (Zero-shot / Custom)",
+      "language": "Auto",
+      "instruct": "",
+      "top_k": 50,
+      "top_p": 1.0,
+      "temperature": 0.9,
+      "repetition_penalty": 1.05,
+      "max_new_tokens": 2048,
+      "dtype": "auto",
+      "attn_implementation": "auto",
+      "x_vector_only_mode": false,
+      "use_torch_compile": false,
+      "use_cuda_graphs": false,
+      "compile_mode": "default",
+      "asr_use_forced_aligner": true,
+      "asr_translate_target_language": "English",
+      "asr_translate_instruction_override": "Translate the speech from {source_language} into {target_language} text. Return only the translated text.",
+      "runtime_mode": "\u26a0\ufe0f Shared Runtime"
+    }
+  },
+  "2": {
+    "class_type": "UnifiedTTSTextNode",
+    "inputs": {
+      "TTS_engine": [
+        "1",
+        0
+      ],
+      "opt_narrator": [
+        "5",
+        0
+      ],
+      "text": "Welcome to the local ComfyUI audio studio. Every voice, sound effect, and transcript runs completely offline on your GPU.",
+      "narrator_voice": "none",
+      "seed": 42,
+      "enable_chunking": true,
+      "max_chars_per_chunk": 400,
+      "chunk_combination_method": "auto",
+      "silence_between_chunks_ms": 100,
+      "enable_audio_cache": true,
+      "batch_size": 0
+    }
+  },
+  "3": {
+    "class_type": "SaveAudio",
+    "inputs": {
+      "audio": [
+        "2",
+        0
+      ],
+      "filename_prefix": "audio/qwen3_voice_clone"
+    }
+  },
+  "4": {
+    "class_type": "LoadAudio",
+    "inputs": {
+      "audio": "example.wav"
+    }
+  },
+  "5": {
+    "class_type": "CharacterVoicesNode",
+    "inputs": {
+      "opt_audio_input": [
+        "4",
+        0
+      ],
+      "voice_name": "none",
+      "reference_text": "Hello, this is a reference voice sample.",
+      "trim_start": 0.0,
+      "trim_end": 0.0,
+      "customized": true
+    }
+  }
+}

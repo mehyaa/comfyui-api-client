@@ -1,0 +1,231 @@
+{
+  "1": {
+    "inputs": {
+      "image": "example.png"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "LoadImage"
+    }
+  },
+  "2": {
+    "inputs": {
+      "value": 2.0
+    },
+    "class_type": "PrimitiveFloat",
+    "_meta": {
+      "title": "Upscale Factor (1.0-4.0)"
+    }
+  },
+  "3": {
+    "inputs": {
+      "upscale_method": "bicubic",
+      "scale_by": [
+        "2",
+        0
+      ],
+      "image": [
+        "1",
+        0
+      ]
+    },
+    "class_type": "ImageScaleBy",
+    "_meta": {
+      "title": "ImageScaleBy"
+    }
+  },
+  "4": {
+    "inputs": {
+      "image": [
+        "3",
+        0
+      ]
+    },
+    "class_type": "GetImageSize",
+    "_meta": {
+      "title": "GetImageSize"
+    }
+  },
+  "5": {
+    "inputs": {
+      "tile_width": 1024,
+      "tile_height": 1024,
+      "overlap": 256,
+      "image": [
+        "3",
+        0
+      ]
+    },
+    "class_type": "SplitImageToTileList",
+    "_meta": {
+      "title": "SplitImageToTileList"
+    }
+  },
+  "6": {
+    "inputs": {
+      "vae_name": "ae.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "VAELoader"
+    }
+  },
+  "7": {
+    "inputs": {
+      "pixels": [
+        "5",
+        0
+      ],
+      "vae": [
+        "6",
+        0
+      ]
+    },
+    "class_type": "VAEEncode",
+    "_meta": {
+      "title": "VAEEncode"
+    }
+  },
+  "8": {
+    "inputs": {
+      "unet_name": "kandinsky-imagesr-2.0-int8-convrot.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "UNETLoader"
+    }
+  },
+  "9": {
+    "inputs": {},
+    "class_type": "ConditioningEmpty",
+    "_meta": {
+      "title": "ConditioningEmpty"
+    }
+  },
+  "10": {
+    "inputs": {
+      "model": [
+        "8",
+        0
+      ],
+      "conditioning": [
+        "9",
+        0
+      ]
+    },
+    "class_type": "BasicGuider",
+    "_meta": {
+      "title": "BasicGuider"
+    }
+  },
+  "11": {
+    "inputs": {
+      "noise_seed": 42
+    },
+    "class_type": "RandomNoise",
+    "_meta": {
+      "title": "RandomNoise"
+    }
+  },
+  "12": {
+    "inputs": {
+      "sampler_name": "euler"
+    },
+    "class_type": "KSamplerSelect",
+    "_meta": {
+      "title": "KSamplerSelect"
+    }
+  },
+  "13": {
+    "inputs": {
+      "scale": [
+        "2",
+        0
+      ],
+      "creativity": 4.0
+    },
+    "class_type": "KandinskyImageSRScheduler",
+    "_meta": {
+      "title": "KandinskyImageSRScheduler"
+    }
+  },
+  "14": {
+    "inputs": {
+      "noise": [
+        "11",
+        0
+      ],
+      "guider": [
+        "10",
+        0
+      ],
+      "sampler": [
+        "12",
+        0
+      ],
+      "sigmas": [
+        "13",
+        0
+      ],
+      "latent_image": [
+        "7",
+        0
+      ]
+    },
+    "class_type": "SamplerCustomAdvanced",
+    "_meta": {
+      "title": "SamplerCustomAdvanced"
+    }
+  },
+  "15": {
+    "inputs": {
+      "samples": [
+        "14",
+        0
+      ],
+      "vae": [
+        "6",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "VAEDecode"
+    }
+  },
+  "16": {
+    "inputs": {
+      "final_width": [
+        "4",
+        0
+      ],
+      "final_height": [
+        "4",
+        1
+      ],
+      "overlap": 256,
+      "image_list": [
+        "15",
+        0
+      ]
+    },
+    "class_type": "ImageMergeTileList",
+    "_meta": {
+      "title": "ImageMergeTileList"
+    }
+  },
+  "17": {
+    "inputs": {
+      "filename_prefix": "upscale/kandinsky_imagesr_2_0",
+      "images": [
+        "16",
+        0
+      ]
+    },
+    "class_type": "SaveImage",
+    "_meta": {
+      "title": "SaveImage"
+    }
+  }
+}

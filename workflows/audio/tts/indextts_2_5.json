@@ -1,0 +1,60 @@
+{
+  "1": {
+    "class_type": "IndexTTSEngineNode",
+    "inputs": {
+      "model_path": "IndexTTS-2.5",
+      "device": "auto",
+      "emotion_alpha": 1.0,
+      "use_random": false,
+      "max_text_tokens_per_segment": 120,
+      "interval_silence": 200,
+      "temperature": 0.8,
+      "top_p": 0.8,
+      "top_k": 30,
+      "do_sample": true,
+      "length_penalty": 0.0,
+      "num_beams": 3,
+      "repetition_penalty": 10.0,
+      "max_mel_tokens": 1500,
+      "use_fp16": true,
+      "use_deepspeed": false,
+      "use_cuda_kernel": "auto",
+      "use_torch_compile": false,
+      "use_accel": false,
+      "stream_return": false,
+      "more_segment_before": 0,
+      "low_vram": false,
+      "language": "English",
+      "duration_factor": 1.0,
+      "text_normalization": true
+    }
+  },
+  "2": {
+    "class_type": "UnifiedTTSTextNode",
+    "inputs": {
+      "TTS_engine": [
+        "1",
+        0
+      ],
+      "text": "Welcome to the local ComfyUI audio studio. Every voice, sound effect, and transcript runs completely offline on your GPU.",
+      "narrator_voice": "voices_examples/David_Attenborough CC3.wav",
+      "seed": 42,
+      "enable_chunking": true,
+      "max_chars_per_chunk": 400,
+      "chunk_combination_method": "auto",
+      "silence_between_chunks_ms": 100,
+      "enable_audio_cache": true,
+      "batch_size": 0
+    }
+  },
+  "3": {
+    "class_type": "SaveAudio",
+    "inputs": {
+      "audio": [
+        "2",
+        0
+      ],
+      "filename_prefix": "audio/indextts_2_5"
+    }
+  }
+}
